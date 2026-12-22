@@ -1,0 +1,488 @@
+(function () {
+  'use strict';
+
+  var D = window.ERP_DATA;
+  var ERP = window.ERP = {
+    data: D,
+    routes: {},
+    actions: {},
+    current: '',
+    user: D.user,
+    company: D.company
+  };
+
+  // ---------------- helpers ----------------
+  ERP.esc = function (s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  };
+  var esc = ERP.esc;
+
+  ERP.fmt = function (n) {
+    n = Number(n);
+    if (!isFinite(n)) n = 0;
+    if (Math.abs(n) < 0.005) n = 0;
+    return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  };
+  var fmt = ERP.fmt;
+
+  ERP.pct = function (v, base) {
+    if (!base) return '0.00';
+    return (v / base * 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  };
+
+  ERP.today = function () {
+    return new Date().toISOString().slice(0, 10);
+  };
+
+  ERP.isoToDMY = function (iso) {
+    var s = String(iso || '').slice(0, 10);
+    var p = s.split('-');
+    if (p.length !== 3) return s;
+    return p[1] + '/' + p[2] + '/' + p[0];
+  };
+
+  ERP.fmtDateLong = function (iso) {
+    var s = String(iso || '').slice(0, 10);
+    var d = new Date(s + 'T00:00:00');
+    if (isNaN(d.getTime())) return s;
+    var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return String(d.getDate()).padStart(2, '0') + ' ' + months[d.getMonth()] + ' ' + d.getFullYear();
+  };
+
+  ERP.btn = function (cls, icon, label, act, attrs) {
+    return '<button type="button" class="btn ' + cls + '" data-act="' + act + '"' + (attrs ? ' ' + attrs : '') + '>' +
+      (icon ? '<i class="fa ' + icon + '"></i>' : '') + (label ? esc(label) : '') + '</button>';
+  };
+
+  ERP.iconBtn = function (icon, act, cls, attrs) {
+    return '<button type="button" class="btn btn-link ' + (cls || '') + '" data-act="' + act + '"' + (attrs ? ' ' + attrs : '') + ' title="' + esc(attrs || '') + '"><i class="fa ' + icon + '"></i></button>';
+  };
+
+  ERP.card = function (title, actions, body, opts) {
+    return '<div class="card">' +
+      '<div class="card-header"><span class="card-title">' + title + '</span>' +
+      '<div class="card-actions">' + (actions || '') + '</div></div>' +
+      '<div class="card-body' + (opts && opts.tight ? ' tight' : '') + '">' + body + '</div></div>';
+  };
+
+  ERP.pagerTokens = function (page, pages) {
+    var out = [];
+    if (pages <= 7) { for (var i = 1; i <= pages; i++) out.push(i); return out; }
+    if (page <= 4) return [1, 2, 3, 4, '…', pages];
+    if (page >= pages - 3) return [1, '…', pages - 3, pages - 2, pages - 1, pages];
+    return [1, '…', page - 1, page, page + 1, '…', pages];
+  };
+
+  ERP.pager = function (key, page, pages) {
+    var h = '<div class="pager">';
+    h += '<button type="button" data-act="pg" data-pgkey="' + key + '" data-page="1" ' + (page <= 1 ? 'disabled' : '') + '>«</button>';
+    h += '<button type="button" data-act="pg" data-pgkey="' + key + '" data-page="' + (page - 1) + '" ' + (page <= 1 ? 'disabled' : '') + '>‹</button>';
+    ERP.pagerTokens(page, pages).forEach(function (t) {
+      if (t === '…') h += '<button type="button" class="dots">...</button>';
+      else h += '<button type="button" data-act="pg" data-pgkey="' + key + '" data-page="' + t + '" class="' + (t === page ? 'active' : '') + '">' + t + '</button>';
+    });
+    h += '<button type="button" data-act="pg" data-pgkey="' + key + '" data-page="' + (page + 1) + '" ' + (page >= pages ? 'disabled' : '') + '>›</button>';
+    h += '<button type="button" data-act="pg" data-pgkey="' + key + '" data-page="' + pages + '" ' + (page >= pages ? 'disabled' : '') + '>»</button>';
+    h += '</div>';
+    return h;
+  };
+
+  ERP.paginate = function (rows, st) {
+    var total = rows.length;
+    var pages = Math.max(1, Math.ceil(total / st.limit));
+    if (st.page > pages) st.page = pages;
+    if (st.page < 1) st.page = 1;
+    var start = (st.page - 1) * st.limit;
+    return { total: total, pages: pages, page: st.page, rows: rows.slice(start, start + st.limit), start: start };
+  };
+
+  ERP.th = function (label, right, sortIcon, cls) {
+    return '<th class="' + (right ? 'right ' : '') + (cls || '') + '">' + esc(label) +
+      (sortIcon === false ? '' : ' <span class="sort"><i class="fa ' + (sortIcon || 'fa-sort') + '"></i></span>') + '</th>';
+  };
+
+  ERP.numCell = function (v) { return '<td class="right">' + fmt(v) + '</td>'; };
+
+  ERP.downloadExport = function (assetPath, filename) {
+    var a = document.createElement('a');
+    a.href = 'exports/' + assetPath;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { a.remove(); }, 600);
+    ERP.toast('Exported ' + filename, 'success');
+  };
+
+  ERP.exportCsv = function (filename, header, rows) {
+    function csvCell(v) {
+      var s = String(v == null ? '' : v);
+      if (/[",\n]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
+      return s;
+    }
+    var lines = [header.map(csvCell).join(',')];
+    rows.forEach(function (r) { lines.push(r.map(csvCell).join(',')); });
+    var blob = new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    ERP.toast('Exported ' + filename, 'success');
+  };
+
+  // ---------------- toast & modal ----------------
+  ERP.toast = function (msg, kind) {
+    var root = document.getElementById('toast-root');
+    if (!root) { root = document.createElement('div'); root.id = 'toast-root'; document.body.appendChild(root); }
+    var t = document.createElement('div');
+    t.className = 'toast ' + (kind || '');
+    t.textContent = msg;
+    root.appendChild(t);
+    setTimeout(function () { t.remove(); }, 2600);
+  };
+
+  ERP.openModal = function (title, body, footer, opts) {
+    var root = document.getElementById('modal-root');
+    root.innerHTML = '<div class="modal-overlay" id="modal-overlay"><div class="modal-box ' + (opts && opts.wide ? 'wide' : '') + '">' +
+      '<div class="modal-head"><span>' + title + '</span><button type="button" class="x" id="modal-x">×</button></div>' +
+      '<div class="modal-body">' + body + '</div>' +
+      (footer ? '<div class="modal-foot">' + footer + '</div>' : '') + '</div></div>';
+    document.getElementById('modal-x').addEventListener('click', ERP.closeModal);
+    document.getElementById('modal-overlay').addEventListener('click', function (e) { if (e.target.id === 'modal-overlay') ERP.closeModal(); });
+    return root;
+  };
+  ERP.closeModal = function () { document.getElementById('modal-root').innerHTML = ''; };
+
+  // ---------------- menus ----------------
+  var GROUPS = ERP.groups = [
+    { title: 'Transaction', icon: 'fa-cart-arrow-down', items: [
+      ['jurnal', 'Jurnal Link'],
+      ['book', 'Jurnal Efective'],
+      ['jurnal-form', 'Jurnal Efective (Add/Edit)'],
+      ['book-in-problem', 'Jurnal in Problem/Un Balance'],
+      ['closing-periode', 'Closing Periode'],
+      ['pip', 'Pip/Wip'],
+      ['pip-reclass', 'Pip/Wip - Reclass']
+    ]},
+    { title: 'Reports', icon: 'fa-line-chart', items: [
+      ['general-ledger', 'General Ledger'],
+      ['trial-balance', 'Trial Balance'],
+      ['balance-sheet', 'Balance Sheet'],
+      ['financial-position-12months', 'Financial Position 12 Months'],
+      ['financial-position', 'Financial Positions'],
+      ['income-statement', 'Income Statement (Profit /(Loss))'],
+      ['pnl-dimension', 'Income Statement per Dimension'],
+      ['pnl-dimension-all', 'Income Statement Best 10 Dimension'],
+      ['pnl-dimension-analysis', 'Income Statement Analysis By Dimension'],
+      ['cashflow-indirect', 'Cash Flow,Change in Equity,etc'],
+      ['dim-detailtrx', 'Detail Trx. by Dimension']
+    ]},
+    { title: 'Master Files', icon: 'fa-folder-open', items: [
+      ['company-profile', 'Company Profile'],
+      ['coa', 'Chart Of Account'],
+      ['dimval', 'Dimension Value'],
+      ['group-account', 'Group Account'],
+      ['dimsetup', 'Dimension Setup'],
+      ['accrued-template', 'Template Jurnal Accrue'],
+      ['project', 'Project'],
+      ['project-job-type', 'Project Job Type']
+    ]},
+    { title: 'Setings', icon: 'fa-cogs', items: [
+      ['bs-layout-lines', 'Layout Balance Sheet'],
+      ['fp-layout-lines', 'Layout Financial Position'],
+      ['is-layout-lines', 'Layout Income Statement'],
+      ['cashflow-indirect-layout', 'Layout Cash Flow,Change Equity,etc'],
+      ['set-periode', 'Set Current Periode']
+    ]}
+  ];
+
+  ERP.menuColumns = function () {
+    return '<div class="menu-columns">' + GROUPS.map(function (g) {
+      return '<div><h5><i class="fa ' + g.icon + '"></i> ' + g.title + ' </h5><ul>' + g.items.map(function (it) {
+        return '<li><a href="#/accounting/' + it[0] + '" data-act="close-menus"><i class="fa fa-sign-out"></i> ' + esc(it[1]) + ' </a></li>';
+      }).join('') + '</ul></div>';
+    }).join('') + '</div>';
+  };
+
+  function megaMenu() {
+    return '<div class="menu-mega" id="acct-mega"><div class="mega-row">' + GROUPS.map(function (g) {
+      return '<div><h5><i class="fa ' + g.icon + '"></i> ' + g.title + ' </h5><ul>' + g.items.map(function (it) {
+        return '<li><a href="#/accounting/' + it[0] + '" data-act="close-menus"><i class="fa fa-sign-out"></i> ' + esc(it[1]) + ' </a></li>';
+      }).join('') + '</ul></div>';
+    }).join('') + '</div></div>';
+  }
+
+  // ---------------- state ----------------
+  ERP.state = {
+    loggedIn: sessionStorage.getItem('ekos.auth') === '1',
+    coa: { year: 2026, code: '', name: '', page: 1, limit: 15 },
+    book: { page: 1, limit: 20, filterOpen: false, from: '2026-01-01', to: '2026-01-31', desc: '', nomor: '', group: '-- All Source -', dim: 'Departement', dimval: '', accFrom: '', accTo: '', reff: '', sort: null, sortDir: 'asc', importOpen: false, expanded: null, selected: null },
+    jurnalForm: { no: '', date: '2026-01-31', group: '', lines: [], remain: false, editIndex: null },
+    pip: { page: 1, limit: 10, rows: [] },
+    inProblem: { page: 1, limit: 10, from: '', to: '' },
+    tb: { page: 1, limit: 15, processed: false, from: '01/01/2026', to: '01/31/2026', accFrom: '', accTo: '', headerAccount: true, noZero: false },
+    gl: { page: 1, limit: 15, processed: false, from: '01/01/2026', to: '01/31/2026', account: '', accTo: '', withDim: true, excludeAcc: false, noZero: false, showFilter: false },
+    bs: { processed: false, layout: 'BS', from: '01/01/2026', to: '01/31/2026' },
+    fp: { processed: false, layout: 'NPTAW', from: '01/01/2026', to: '01/31/2026' },
+    fp12: { processed: false, layout: 'ALL ACCOUNT', from: '01/01/2026', to: '01/31/2026' },
+    is: { processed: false, layout: 'DEFAULT', tab: 'summary', from: '01/01/2026', to: '01/31/2026', excludeZero: false },
+    pnlDim: { processed: false, tab: 'summary', layout: 'DEFAULT', dim: 'Project', dimval: '', from: '01/01/2026', to: '01/31/2026' },
+    pnlAll: { processed: false, layout: 'DEFAULT', dim: 'Project', from: '01/01/2026', to: '01/31/2026', maxCol: 10, sort: 'REVENUE' },
+    pnlAnalysis: { processed: false, layout: 'DEFAULT', dimRow: 'Project', dimCol: 'Periode', from: '01/01/2026', to: '01/31/2026' },
+    cashflow: { processed: false, layout: '2020 FP', from: '01/01/2026', to: '01/31/2026', mode: 'month' },
+    dimDetail: { processed: false, dim: 'Project', dimval: '', account: '', from: '01/01/2026', to: '01/31/2026', page: 1, limit: 10, showFilter: false },
+    dimval: { dim: 'Departement', code: '', name: '', active: '', page: 1, limit: 10 },
+    groupAccount: { filterOpen: false, rows: [], page: 1, limit: 10 },
+    accrued: { filterOpen: false, rows: [], page: 1, limit: 10 },
+    project: { q: '', type: '', page: 1, limit: 10, rows: [] },
+    jobType: { rows: [], page: 1, limit: 10 },
+    layouts: {
+      bs: { name: 'BS', rows: [] },
+      fp: { name: 'NPTAW', rows: [] },
+      is: { name: 'DEFAULT', rows: [] },
+      cf: { name: '2020 FP', rows: [] }
+    },
+    buku: D.buku.slice(),
+    coaByYear: {},
+    dimvalRows: D.dimval.slice(),
+    dimsetupRows: D.dimsetup.map(function (r) { return Object.assign({}, r); }),
+    dimsetupEdited: false
+  };
+
+  // Deep-copy COA rows so edits are local.
+  Object.keys(D.coaByYear).forEach(function (y) {
+    ERP.state.coaByYear[y] = D.coaByYear[y].map(function (r) { return Object.assign({}, r); });
+  });
+
+  // ---------------- local persistence (pengganti simpan ke server) ----------------
+  var STORE_KEY = 'ekos.accounting.state.v1';
+  ERP.persist = function () {
+    try {
+      var S = ERP.state;
+      var snap = {
+        buku: S.buku, coaByYear: S.coaByYear, dimvalRows: S.dimvalRows, dimsetupRows: S.dimsetupRows,
+        layouts: S.layouts,
+        groupAccount: S.groupAccount.rows, accrued: S.accrued.rows, project: S.project.rows,
+        jobType: S.jobType.rows, pip: S.pip.rows, periode: D.periode, setPeriodeTarget: S.setPeriodeTarget
+      };
+      localStorage.setItem(STORE_KEY, JSON.stringify(snap));
+    } catch (e) { /* storage penuh / diblokir: abaikan */ }
+  };
+  ERP.restore = function () {
+    try {
+      var raw = null;
+      try { raw = localStorage.getItem(STORE_KEY); } catch (e) { raw = null; }
+      if (!raw) return;
+      var d = JSON.parse(raw);
+      if (!d || typeof d !== 'object') return;
+      var S = ERP.state;
+      if (Array.isArray(d.buku)) S.buku = d.buku;
+      if (d.coaByYear) {
+        Object.keys(S.coaByYear).forEach(function (y) { if (Array.isArray(d.coaByYear[y])) S.coaByYear[y] = d.coaByYear[y]; });
+      }
+      if (Array.isArray(d.dimvalRows)) S.dimvalRows = d.dimvalRows;
+      if (Array.isArray(d.dimsetupRows)) S.dimsetupRows = d.dimsetupRows;
+      if (d.layouts) Object.keys(S.layouts).forEach(function (k) { if (d.layouts[k]) S.layouts[k] = d.layouts[k]; });
+      if (Array.isArray(d.groupAccount)) S.groupAccount.rows = d.groupAccount;
+      if (Array.isArray(d.accrued)) S.accrued.rows = d.accrued;
+      if (Array.isArray(d.project)) S.project.rows = d.project;
+      if (Array.isArray(d.jobType)) S.jobType.rows = d.jobType;
+      if (Array.isArray(d.pip)) S.pip.rows = d.pip;
+      if (d.periode && typeof d.periode === 'object') Object.assign(D.periode, d.periode);
+      if (typeof d.setPeriodeTarget === 'string') S.setPeriodeTarget = d.setPeriodeTarget;
+    } catch (e) { /* data rusak: pakai data awal */ }
+  };
+  ERP.restore();
+
+  // ---------------- shell ----------------
+  ERP.navbar = function (withAccounting) {
+    return '<header class="app-header"><nav class="navbar">' +
+      '<a href="#/modules" class="navbar-brand"><img src="assets/logo_erp.svg" height="46" alt="ERP ekossystem"></a>' +
+      '<ul class="navbar-nav">' +
+      '<li><a href="#/modules" class="nav-link"><i class="fa fa-th-large"></i> Modules</a></li>' +
+      (withAccounting ? '<li><button type="button" class="nav-link" data-act="toggle-acct-menu">Accounting <i class="fa fa-angle-down" style="margin-left:2px"></i></button></li>' : '') +
+      '</ul>' +
+      '<div class="navbar-right">' +
+      '<span class="company-name">' + esc(D.company.company) + '</span>' +
+      '<div class="user-chip" data-act="toggle-user-menu">' +
+      '<span class="avatar"><i class="fa fa-user"></i></span><span>' + esc(D.user.username) + '</span>' +
+      '<div class="user-menu-list" id="user-menu-list">' +
+      '<button type="button" data-act="go-modules">List ERP Modules</button>' +
+      '<button type="button" data-act="user-profile">User Profile</button>' +
+      '<button type="button" data-act="sign-out">Sign Out</button>' +
+      '</div></div></div>' +
+      '</nav>' + (withAccounting ? megaMenu() : '') + '</header>';
+  };
+
+  // ---------------- pages: login, modules, home ----------------
+  function loginPage() {
+    return '<div class="login-wrap"><div class="login-group">' +
+      '<div class="login-card"><div class="login-logo"><img src="assets/logo_erp.svg" height="60" alt="EkosSystem Logo"></div>' +
+      '<p class="subtitle">Sign In to your account</p>' +
+      '<form id="login-form" autocomplete="off">' +
+      '<div class="input-group" style="margin-bottom:14px"><span class="addon"><i class="fa fa-user"></i></span><input id="login-user" type="text" class="form-control" placeholder="Username" autocomplete="username"></div>' +
+      '<div class="input-group" style="margin-bottom:16px"><span class="addon"><i class="fa fa-lock"></i></span><input id="login-pass" type="password" class="form-control" placeholder="Password" autocomplete="current-password"></div>' +
+      '<div class="login-err" id="login-err"></div>' +
+      '<button type="submit" class="btn btn-primary" id="login-btn" style="padding:7px 26px">Login</button>' +
+      '</form></div>' +
+      '<div class="login-side"><img src="assets/logo_esa.png" height="80" alt="Company Logo"></div>' +
+      '</div></div>';
+  }
+
+  function bindLogin() {
+    var form = document.getElementById('login-form');
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var u = document.getElementById('login-user').value.trim();
+      var p = document.getElementById('login-pass').value;
+      if (u === 'pandji' && p === '123456') {
+        ERP.state.loggedIn = true;
+        sessionStorage.setItem('ekos.auth', '1');
+        location.hash = '#/modules';
+      } else {
+        document.getElementById('login-err').textContent = 'Invalid username or password.';
+      }
+    });
+  }
+
+  function modulesPage() {
+    var body = '<div class="modules-wrap">' +
+      '<div class="modules-grid">' +
+      '<a class="module-card" href="#/accounting/home"><span class="module-icon"><i class="fa fa-laptop"></i></span><span><div class="module-name">Accounting</div><div class="module-desc">General Ledger (GL)</div></span></a>' +
+      '</div>' +
+      '<div class="card"><div class="card-header"><div class="todo-head"><span class="card-title">Todo List</span><span class="todo-search">Filter <input type="text" placeholder="Type to Search"></span></div></div>' +
+      '<div class="card-body" style="padding:0"><table class="grid" style="border:0"><thead><tr><th style="width:32%">Doc./Task Name <span class="sort"><i class="fa fa-sort"></i></span></th><th style="width:32%">Doc./Task Description</th><th style="width:18%">Created By <span class="sort"><i class="fa fa-sort"></i></span></th><th>Created @ <span class="sort"><i class="fa fa-sort-desc"></i></span></th></tr></thead><tbody><tr><td colspan="4" class="empty-cell">There are no records to show</td></tr></tbody></table></div></div>' +
+      '<div class="card"><div class="card-header"><span class="card-title">Activity / Agenda</span></div><div class="card-body activity-box"></div></div>' +
+      '</div>';
+    return ERP.navbar(false) + body;
+  }
+
+  function homePage() {
+    var body = ERP.card('Accounting &gt; Menus', '', ERP.menuColumns(), { tight: true });
+    return ERP.navbar(true) + '<div class="page-wrap">' + body + '</div>';
+  }
+
+  ERP.renderAccounting = function (content) {
+    document.getElementById('app').innerHTML = ERP.navbar(true) + '<div class="page-wrap">' + content + '</div>';
+  };
+
+  ERP.rerender = function () { ERP.route(); };
+
+  // ---------------- router ----------------
+  ERP.route = function () {
+    var raw = (location.hash || '').replace(/^#\/?/, '');
+    var auth = sessionStorage.getItem('ekos.auth') === '1';
+    ERP.state.loggedIn = auth;
+    if (!auth && raw !== 'page/login') { location.hash = '#/page/login'; return; }
+    if (auth && (raw === '' || raw === 'page/login')) { location.hash = '#/modules'; return; }
+
+    var app = document.getElementById('app');
+    window.scrollTo(0, 0);
+    if (raw === 'page/login') {
+      ERP.current = 'login';
+      app.innerHTML = loginPage();
+      bindLogin();
+      return;
+    }
+    if (raw === 'modules') {
+      ERP.current = 'modules';
+      app.innerHTML = modulesPage();
+      return;
+    }
+    if (raw === 'accounting' || raw === 'accounting/home') {
+      ERP.current = 'home';
+      app.innerHTML = homePage();
+      return;
+    }
+    if (raw.indexOf('accounting/') === 0) {
+      var key = raw.slice('accounting/'.length);
+      var r = ERP.routes[key];
+      if (!r) {
+        ERP.renderAccounting(ERP.card('Not Found', ERP.btn('btn-primary', '', 'Back', 'close'), '<p>Page not found: ' + esc(key) + '</p>'));
+        return;
+      }
+      ERP.current = key;
+      var out = r.render();
+      ERP.renderAccounting(out);
+      if (r.mount) r.mount();
+      return;
+    }
+    location.hash = '#/modules';
+  };
+
+  // ---------------- global actions ----------------
+  ERP.actions['close'] = function () { location.hash = '#/accounting/home'; };
+  ERP.actions['go-modules'] = function () { location.hash = '#/modules'; };
+  ERP.actions['sign-out'] = function () {
+    sessionStorage.removeItem('ekos.auth');
+    location.hash = '#/page/login';
+  };
+  ERP.actions['user-profile'] = function () {
+    var u = ERP.user;
+    ERP.openModal('User Profile',
+      '<div class="form-grid">' +
+      '<label>Username</label><div>' + esc(u.username) + '</div>' +
+      '<label>Full Name</label><div>' + esc(u.full_name) + '</div>' +
+      '<label>Company</label><div>' + esc(u.company) + '</div>' +
+      '<label>Jabatan</label><div>' + esc(u.jabatan || '') + '</div>' +
+      '<label>Email</label><div>' + esc(u.email || '') + '</div>' +
+      '<label>Mobile</label><div>' + esc(u.mobile || '') + '</div>' +
+      '</div>', '<button type="button" class="btn btn-primary" id="profile-ok">OK</button>');
+    document.getElementById('profile-ok').addEventListener('click', ERP.closeModal);
+  };
+  ERP.actions['pg'] = function (el) {
+    var k = el.getAttribute('data-pgkey');
+    var st = ERP.state[k];
+    if (st) { st.page = parseInt(el.getAttribute('data-page'), 10) || 1; ERP.rerender(); }
+  };
+  ERP.actions['print'] = function () { window.print(); };
+  ERP.actions['close-menus'] = function () {
+    var m = document.getElementById('acct-mega');
+    if (m) m.classList.remove('open');
+    var u = document.getElementById('user-menu-list');
+    if (u) u.classList.remove('open');
+    ERP.state.book.importOpen = false;
+    var im = document.querySelector('.import-menu');
+    if (im) im.remove();
+  };
+  ERP.actions['toggle-acct-menu'] = function (el, e) {
+    e.stopPropagation();
+    var m = document.getElementById('acct-mega');
+    if (m) m.classList.toggle('open');
+  };
+  ERP.actions['toggle-user-menu'] = function (el, e) {
+    if (e.target.closest && e.target.closest('.user-menu-list')) return;
+    e.stopPropagation();
+    var u = document.getElementById('user-menu-list');
+    if (u) u.classList.toggle('open');
+  };
+
+  // ---------------- event delegation ----------------
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest ? e.target.closest('[data-act]') : null;
+    if (!el) {
+      document.querySelectorAll('.menu-mega.open, .user-menu-list.open').forEach(function (m) { m.classList.remove('open'); });
+      ERP.state.book.importOpen = false;
+      var im0 = document.querySelector('.import-menu');
+      if (im0) im0.remove();
+      return;
+    }
+    var act = el.getAttribute('data-act');
+    var fn = ERP.actions[act];
+    if (fn) {
+      if (el.tagName === 'A' && el.getAttribute('href') && el.getAttribute('href').charAt(0) === '#') {
+        // Keep navigation; still close menus.
+      }
+      fn(el, e);
+      ERP.persist();
+    }
+  });
+
+  window.addEventListener('hashchange', ERP.route);
+  document.addEventListener('DOMContentLoaded', function () {
+    ERP.route();
+  });
+})();
