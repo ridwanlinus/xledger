@@ -101,7 +101,14 @@
       var head = '<tr>' + th('', false, false) + th('', false, false) + th('JV Number', false, 'fa-sort-desc') +
         th('JV Date', false) + th('Account', false) + th('Description', false, false) +
         th('Debit', false) + th('Credit', false) + th('Project', false) + th('Budget Item', false) + th('Departement', false) + '</tr>';
-      var body = '<div class="table-wrap"><table class="grid"><thead>' + head + '</thead><tbody>' +
+      var filterHtml = '';
+      if (st.jlFilterOpen) {
+        filterHtml = '<div class="filter-row"><span class="lbl">Trx. Date</span>' +
+          '<input type="date" class="form-control sm" id="jl-from" value="' + esc(st.jlFrom || '') + '"><span class="lbl">until</span>' +
+          '<input type="date" class="form-control sm" id="jl-to" value="' + esc(st.jlTo || '') + '">' +
+          btn('btn-primary btn-sm', '', 'Apply Filter', 'jurnal-filter-apply') + btn('btn-light btn-sm', 'fa-eraser', 'Clear Filter', 'jurnal-filter-clear') + '</div>';
+      }
+      var body = filterHtml + '<div class="table-wrap"><table class="grid"><thead>' + head + '</thead><tbody>' +
         '<tr><td colspan="11" class="empty-cell">There are no records to show</td></tr></tbody></table></div>' +
         '<div class="table-footer"><span>Showing 1 to 0 of 0 entries</span><span></span>' + ERP.pager('jurnalEmpty', 1, 1) + '</div>';
       return card('Journal Link from Submodul', actions, body, { tight: true });
@@ -111,7 +118,16 @@
   ERP.actions['jurnal-posting-do'] = function () { S.inProblem.postingOpen = false; ERP.toast('There are no journal records to post.'); ERP.rerender(); };
   ERP.actions['jurnal-noop'] = function () { ERP.toast('There are no journal records to process.'); };
   ERP.actions['jurnal-export'] = function () { ERP.toast('No data to export.'); };
-  ERP.actions['jurnal-toggle-filter'] = function () { ERP.toast('No filter available.'); };
+  ERP.actions['jurnal-toggle-filter'] = function () { S.inProblem.jlFilterOpen = !S.inProblem.jlFilterOpen; ERP.rerender(); };
+  ERP.actions['jurnal-filter-apply'] = function () {
+    S.inProblem.jlFrom = (document.getElementById('jl-from') || {}).value || '';
+    S.inProblem.jlTo = (document.getElementById('jl-to') || {}).value || '';
+    ERP.rerender();
+  };
+  ERP.actions['jurnal-filter-clear'] = function () {
+    S.inProblem.jlFrom = ''; S.inProblem.jlTo = '';
+    ERP.rerender();
+  };
 
   // ---------------- Jurnal Efective (buku) ----------------
   ERP.routes['book'] = {
@@ -433,7 +449,7 @@
     var body = '<div class="filter-row" style="margin-bottom:10px">' +
       '<label class="fld"><span class="lbl">Jurnal Number</span><input class="form-control green" style="width:200px" id="jf-no" value="' + esc(st.no) + '"></label>' +
       '<label class="fld"><span class="lbl">Jurnal Date</span><input class="form-control green" type="date" style="width:150px" id="jf-date" value="' + esc(st.date) + '"></label>' +
-      '<label class="fld"><span class="lbl">Group Jurnal</span><select class="form-control green" id="jf-group" style="width:250px"><option value=""></option>' + groupOpts + '</select></label>' +
+      '<label class="fld"><span class="lbl">Group Jurnal</span><select class="form-control green" id="jf-group" style="width:250px">' + groupOpts + '</select></label>' +
       '</div>' +
       '<div class="table-wrap"><table class="grid jf-table" style="table-layout:fixed;width:100%">' +
       '<colgroup><col style="width:42px"><col style="width:16%"><col style="width:17%"><col style="width:9%"><col style="width:9.5%"><col style="width:9.5%"><col style="width:8%"><col style="width:8%"><col style="width:8.5%"><col style="width:46px"></colgroup>' +
@@ -571,26 +587,39 @@
   ERP.actions['jf-close'] = function () { location.hash = '#/accounting/book'; };
 
   // ---------------- PIP / WIP ----------------
+  function pipFiltered() {
+    var st = S.pip;
+    var out = [];
+    st.rows.forEach(function (r, i) {
+      if (st.qCode && String(r.code || '').toLowerCase().indexOf(st.qCode.toLowerCase()) < 0) return;
+      if (st.qName && String(r.name || '').toLowerCase().indexOf(st.qName.toLowerCase()) < 0) return;
+      if (st.qAcc && String(r.acc || '') !== st.qAcc) return;
+      if (st.qStatus && st.qStatus !== '-- ALL --' && String(r.reclass || '') !== st.qStatus) return;
+      out.push(Object.assign({}, r, { _i: i }));
+    });
+    return out;
+  }
   ERP.routes['pip'] = {
     render: function () {
       var st = S.pip;
-      var pg = ERP.paginate(st.rows, st);
+      var pg = ERP.paginate(pipFiltered(), st);
       var actions = btn('btn-primary', '', 'Add', 'pip-add') + btn('btn-primary', 'fa-file-excel-o', 'Export', 'pip-export') + btn('btn-primary', 'fa-times', 'Close', 'close');
       var accOpts = '<option value="">-- ALL --</option>' + D.coaOptions.slice(0, 120).map(function (a) {
-        return '<option value="' + esc(a.kode) + '">' + esc(a.kode + ' | ' + a.nama) + '</option>';
+        return '<option value="' + esc(a.kode) + '"' + (a.kode === st.qAcc ? ' selected' : '') + '>' + esc(a.kode + ' | ' + a.nama) + '</option>';
       }).join('');
       var filters = '<div class="filter-row">' +
         '<span class="lbl">Filter</span>' +
-        '<label class="fld"><span class="lbl">PIP Code</span><input class="form-control sm" style="width:170px" placeholder="PIP Code" id="pip-code"></label>' +
-        '<label class="fld"><span class="lbl">PIP Name</span><input class="form-control sm" style="width:190px" placeholder="PIP Name" id="pip-name"></label>' +
+        '<label class="fld"><span class="lbl">PIP Code</span><input class="form-control sm" style="width:170px" placeholder="PIP Code" id="pip-code" value="' + esc(st.qCode) + '"></label>' +
+        '<label class="fld"><span class="lbl">PIP Name</span><input class="form-control sm" style="width:190px" placeholder="PIP Name" id="pip-name" value="' + esc(st.qName) + '"></label>' +
         '<label class="fld"><span class="lbl">Account</span><select class="form-control sm" style="width:260px" id="pip-acc">' + accOpts + '</select></label>' +
-        '<label class="fld"><span class="lbl">Reclass Status</span><select class="form-control sm" style="width:180px" id="pip-status"><option>OPEN(NOT RECLASS)</option><option>CLOSE(RECLASSED)</option><option selected>-- ALL --</option></select></label>' +
+        '<label class="fld"><span class="lbl">Reclass Status</span><select class="form-control sm" style="width:180px" id="pip-status">' +
+        ['OPEN(NOT RECLASS)', 'CLOSE(RECLASSED)', '-- ALL --'].map(function (o) { return '<option' + (o === st.qStatus ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select></label>' +
         btn('btn-primary btn-sm', '', 'Apply Filter', 'pip-apply') + btn('btn-light btn-sm', 'fa-eraser', 'Clear', 'pip-clear') + '</div>';
       var head = '<tr>' + th('Code', false) + th('Name', false) + th('Account#', false) + th('Account Name', false) + th('Debit', false) + th('Credit', false) + th('Reclass JV', false) + th('Active', false) + th('Action', false, false) + '</tr>';
-      var rows = pg.rows.length ? pg.rows.map(function (r, i) {
+      var rows = pg.rows.length ? pg.rows.map(function (r) {
         return '<tr><td>' + esc(r.code) + '</td><td>' + esc(r.name) + '</td><td>' + esc(r.acc) + '</td><td>' + esc(r.accname) + '</td>' +
           '<td class="right">' + fmt(r.debit) + '</td><td class="right">' + fmt(r.credit) + '</td><td>' + esc(r.reclass) + '</td><td>' + esc(r.active) + '</td>' +
-          '<td class="center"><i class="fa fa-pencil icon-act"></i><i class="fa fa-trash icon-act danger" data-act="pip-del" data-key="' + (pg.start + i) + '"></i></td></tr>';
+          '<td class="center"><i class="fa fa-pencil icon-act" data-act="pip-edit" data-key="' + r._i + '"></i><i class="fa fa-trash icon-act danger" data-act="pip-del" data-key="' + r._i + '"></i></td></tr>';
       }).join('') : '<tr><td colspan="9" class="empty-cell">There are no records to show</td></tr>';
       var body = filters + '<div class="table-wrap"><table class="grid"><thead>' + head + '</thead><tbody>' + rows + '</tbody></table></div>' +
         '<div class="table-footer"><span>Showing ' + (pg.total ? pg.start + 1 : 0) + ' to ' + (pg.total ? pg.start + pg.rows.length : 0) + ' of ' + pg.total + ' entries</span>' +
@@ -605,39 +634,72 @@
     }
   };
   ERP.actions['pip-add'] = function () {
+    S._pipEditKey = null;
     ERP.openModal('Add Project/Work in Progress',
       '<div class="form-grid"><label>PIP Code</label><input class="form-control" id="pa-code">' +
       '<label>PIP Name</label><input class="form-control" id="pa-name">' +
       '<label>Account</label><input class="form-control" id="pa-acc" placeholder="Account# | Account Name">' +
       '<label>Debit</label><input class="form-control" type="number" step="0.01" id="pa-debit" value="0">' +
-      '<label>Credit</label><input class="form-control" type="number" step="0.01" id="pa-credit" value="0"></div>',
+      '<label>Credit</label><input class="form-control" type="number" step="0.01" id="pa-credit" value="0">' +
+      '<label>Reclass Status</label><select class="form-control" id="pa-status"><option>OPEN(NOT RECLASS)</option><option>CLOSE(RECLASSED)</option></select></div>',
+      btn('btn-light', '', 'Cancel', 'modal-cancel') + btn('btn-primary', 'fa-save', 'Save', 'pip-add-save'));
+  };
+  ERP.actions['pip-edit'] = function (el) {
+    var idx = parseInt(el.getAttribute('data-key'), 10);
+    var r = S.pip.rows[idx];
+    if (!r) return;
+    S._pipEditKey = idx;
+    ERP.openModal('Edit Project/Work in Progress',
+      '<div class="form-grid"><label>PIP Code</label><input class="form-control" id="pa-code" value="' + esc(r.code) + '">' +
+      '<label>PIP Name</label><input class="form-control" id="pa-name" value="' + esc(r.name) + '">' +
+      '<label>Account</label><input class="form-control" id="pa-acc" placeholder="Account# | Account Name" value="' + esc((r.acc || '') + ' | ' + (r.accname || '')) + '">' +
+      '<label>Debit</label><input class="form-control" type="number" step="0.01" id="pa-debit" value="' + (r.debit || 0) + '">' +
+      '<label>Credit</label><input class="form-control" type="number" step="0.01" id="pa-credit" value="' + (r.credit || 0) + '">' +
+      '<label>Reclass Status</label><select class="form-control" id="pa-status"><option' + (r.reclass !== 'CLOSE(RECLASSED)' ? ' selected' : '') + '>OPEN(NOT RECLASS)</option><option' + (r.reclass === 'CLOSE(RECLASSED)' ? ' selected' : '') + '>CLOSE(RECLASSED)</option></select></div>',
       btn('btn-light', '', 'Cancel', 'modal-cancel') + btn('btn-primary', 'fa-save', 'Save', 'pip-add-save'));
   };
   ERP.actions['pip-add-save'] = function () {
     var code = document.getElementById('pa-code').value.trim();
     if (!code) { ERP.toast('PIP Code is required.', 'error'); return; }
     var acc = document.getElementById('pa-acc').value.split('|');
-    S.pip.rows.unshift({
+    var data = {
       code: code, name: document.getElementById('pa-name').value.trim(),
       acc: (acc[0] || '').trim(), accname: (acc[1] || '').trim(),
       debit: Number(document.getElementById('pa-debit').value) || 0,
       credit: Number(document.getElementById('pa-credit').value) || 0,
-      reclass: '-', active: '1'
-    });
-    ERP.closeModal(); ERP.toast('PIP saved.', 'success'); ERP.rerender();
+      reclass: (document.getElementById('pa-status') || {}).value || 'OPEN(NOT RECLASS)', active: '1'
+    };
+    if (S._pipEditKey != null && S.pip.rows[S._pipEditKey]) {
+      Object.assign(S.pip.rows[S._pipEditKey], data);
+      ERP.toast('PIP updated.', 'success');
+    } else {
+      S.pip.rows.unshift(data);
+      ERP.toast('PIP saved.', 'success');
+    }
+    S._pipEditKey = null;
+    ERP.closeModal(); ERP.rerender();
   };
   ERP.actions['pip-del'] = function (el) {
     S.pip.rows.splice(parseInt(el.getAttribute('data-key'), 10), 1);
     ERP.rerender();
   };
-  ERP.actions['pip-apply'] = function () { ERP.toast('Filter applied.'); };
+  ERP.actions['pip-apply'] = function () {
+    var st = S.pip;
+    st.qCode = (document.getElementById('pip-code') || {}).value || '';
+    st.qName = (document.getElementById('pip-name') || {}).value || '';
+    st.qAcc = (document.getElementById('pip-acc') || {}).value || '';
+    st.qStatus = (document.getElementById('pip-status') || {}).value || '-- ALL --';
+    st.page = 1;
+    ERP.rerender();
+  };
   ERP.actions['pip-clear'] = function () {
-    ['pip-code', 'pip-name'].forEach(function (id) { var el = document.getElementById(id); if (el) el.value = ''; });
+    var st = S.pip;
+    st.qCode = ''; st.qName = ''; st.qAcc = ''; st.qStatus = '-- ALL --'; st.page = 1;
     ERP.rerender();
   };
   ERP.actions['pip-export'] = function () {
-    ERP.exportCsv('pip_wip.csv', ['Code', 'Name', 'Account#', 'Account Name', 'Debit', 'Credit', 'Reclass JV', 'Active'],
-      S.pip.rows.map(function (r) { return [r.code, r.name, r.acc, r.accname, r.debit, r.credit, r.reclass, r.active]; }));
+    ERP.exportXlsx('pip_wip.xlsx', 'PIP-WIP', ['Code', 'Name', 'Account#', 'Account Name', 'Debit', 'Credit', 'Reclass JV', 'Active'],
+      S.pip.rows.map(function (r) { return [r.code, r.name, r.acc, r.accname, Number(r.debit) || 0, Number(r.credit) || 0, r.reclass, r.active]; }));
   };
 
   ERP.routes['pip-reclass'] = {
@@ -662,8 +724,8 @@
       var actions = btn('btn-primary', '', 'Filter', 'bip-toggle-filter') + btn('btn-primary', '', 'Print JV', 'print') + btn('btn-primary', 'fa-times', 'Close', 'close');
       var filters = '';
       if (S.inProblem.filterOpen) {
-        filters = '<div class="filter-row"><span class="lbl">Trx. Date</span><input type="date" class="form-control sm"><span class="lbl">until</span><input type="date" class="form-control sm">' +
-          btn('btn-primary btn-sm', '', 'Apply Filter', 'bip-noop') + btn('btn-light btn-sm', 'fa-eraser', 'Clear Filter', 'bip-noop') + '</div>';
+        filters = '<div class="filter-row"><span class="lbl">Trx. Date</span><input type="date" class="form-control sm" id="bip-from" value="' + esc(S.inProblem.bipFrom || '') + '"><span class="lbl">until</span><input type="date" class="form-control sm" id="bip-to" value="' + esc(S.inProblem.bipTo || '') + '">' +
+          btn('btn-primary btn-sm', '', 'Apply Filter', 'bip-apply') + btn('btn-light btn-sm', 'fa-eraser', 'Clear Filter', 'bip-clear') + '</div>';
       }
       var head = '<tr>' + th('JV Number', false, 'fa-sort-asc') + th('JV Date', false) + th('Account', false) + th('Description', false, false) + th('Debit', false) + th('Credit', false) + th('Action', false, false) + '</tr>';
       var body = filters + '<div class="table-wrap"><table class="grid"><thead>' + head + '</thead><tbody><tr><td colspan="7" class="empty-cell">There are no records to show</td></tr></tbody></table></div>' +
@@ -673,6 +735,15 @@
     }
   };
   ERP.actions['bip-toggle-filter'] = function () { S.inProblem.filterOpen = !S.inProblem.filterOpen; ERP.rerender(); };
+  ERP.actions['bip-apply'] = function () {
+    S.inProblem.bipFrom = (document.getElementById('bip-from') || {}).value || '';
+    S.inProblem.bipTo = (document.getElementById('bip-to') || {}).value || '';
+    ERP.rerender();
+  };
+  ERP.actions['bip-clear'] = function () {
+    S.inProblem.bipFrom = ''; S.inProblem.bipTo = '';
+    ERP.rerender();
+  };
   ERP.actions['bip-noop'] = function () { ERP.toast('There are no journal records in problem.'); };
 
   // ---------------- Closing Periode (shared renderer) ----------------

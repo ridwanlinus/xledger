@@ -133,6 +133,139 @@
     ERP.toast('Exported ' + filename, 'success');
   };
 
+  // ---------------- xlsx export (minimal writer) ----------------
+  var CRC_TABLE = null;
+  function crc32(u8) {
+    if (!CRC_TABLE) {
+      CRC_TABLE = new Uint32Array(256);
+      for (var n = 0; n < 256; n++) {
+        var c = n;
+        for (var k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        CRC_TABLE[n] = c >>> 0;
+      }
+    }
+    var crc = 0xFFFFFFFF;
+    for (var i = 0; i < u8.length; i++) crc = CRC_TABLE[(crc ^ u8[i]) & 0xFF] ^ (crc >>> 8);
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+  }
+  function utf8(s) { return new TextEncoder().encode(s); }
+  function zipStore(files) {
+    var chunks = [], central = [], offset = 0;
+    var d = new Date();
+    var dosTime = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+    var dosDate = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+    function w16(a, v) { a.push(v & 0xFF, (v >>> 8) & 0xFF); }
+    function w32(a, v) { a.push(v & 0xFF, (v >>> 8) & 0xFF, (v >>> 16) & 0xFF, (v >>> 24) & 0xFF); }
+    files.forEach(function (f) {
+      var name = utf8(f.name), data = utf8(f.data);
+      var crc = crc32(data);
+      var lh = [];
+      w32(lh, 0x04034b50); w16(lh, 20); w16(lh, 0); w16(lh, 0); w16(lh, dosTime); w16(lh, dosDate);
+      w32(lh, crc); w32(lh, data.length); w32(lh, data.length); w16(lh, name.length); w16(lh, 0);
+      chunks.push(new Uint8Array(lh), name, data);
+      var ch = [];
+      w32(ch, 0x02014b50); w16(ch, 20); w16(ch, 20); w16(ch, 0); w16(ch, 0); w16(ch, dosTime); w16(ch, dosDate);
+      w32(ch, crc); w32(ch, data.length); w32(ch, data.length); w16(ch, name.length); w16(ch, 0); w16(ch, 0);
+      w16(ch, 0); w16(ch, 0); w32(ch, 0); w32(ch, offset);
+      central.push(new Uint8Array(ch), name);
+      offset += lh.length + name.length + data.length;
+    });
+    central.forEach(function (c) { chunks.push(c); });
+    var cdSize = 0; central.forEach(function (c) { cdSize += c.length; });
+    var end = [];
+    w32(end, 0x06054b50); w16(end, 0); w16(end, 0); w16(end, files.length); w16(end, files.length);
+    w32(end, cdSize); w32(end, offset); w16(end, 0);
+    chunks.push(new Uint8Array(end));
+    return new Blob(chunks, { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  }
+  function xmlEsc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c];
+    });
+  }
+  function colName(i) {
+    var s = ''; i++;
+    while (i > 0) { var m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); }
+    return s;
+  }
+  ERP.exportXlsx = function (filename, sheetName, header, rows) {
+    function cellXml(r, c, v) {
+      var ref = colName(c) + r;
+      if (typeof v === 'number' && isFinite(v)) return '<c r="' + ref + '"><v>' + v + '</v></c>';
+      var s = String(v == null ? '' : v);
+      return '<c r="' + ref + '" t="inlineStr"><is><t xml:space="preserve">' + xmlEsc(s) + '</t></is></c>';
+    }
+    var all = [header].concat(rows);
+    var sheetRows = all.map(function (row, ri) {
+      return '<row r="' + (ri + 1) + '">' + row.map(function (v, ci) { return cellXml(ri + 1, ci, v); }).join('') + '</row>';
+    }).join('');
+    var xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>' + sheetRows + '</sheetData></worksheet>';
+    var sname = (String(sheetName || 'Sheet1').replace(/[\\\/\?\*\[\]:]/g, ' ').slice(0, 31)) || 'Sheet1';
+    var files = [
+      { name: '[Content_Types].xml', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>' },
+      { name: '_rels/.rels', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>' },
+      { name: 'xl/workbook.xml', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="' + xmlEsc(sname) + '" sheetId="1" r:id="rId1"/></sheets></workbook>' },
+      { name: 'xl/_rels/workbook.xml.rels', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>' },
+      { name: 'xl/worksheets/sheet1.xml', data: xml }
+    ];
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(zipStore(files));
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 800);
+    ERP.toast('Exported ' + filename, 'success');
+  };
+
+  // Click a table header to sort the rows (all accounting tables).
+  function parseCellNum(s) {
+    s = String(s).trim();
+    if (!s || !/^\(?-?[\d,]+(\.\d+)?\)?$/.test(s)) return null;
+    var neg = /^\(.*\)$/.test(s);
+    s = s.replace(/[(),]/g, '');
+    var n = Number(s);
+    if (!isFinite(n)) return null;
+    return neg ? -n : n;
+  }
+  ERP.enhanceTables = function () {
+    var tables = document.querySelectorAll('table.grid');
+    Array.prototype.forEach.call(tables, function (tbl) {
+      var thead = tbl.querySelector('thead tr');
+      var tbody = tbl.querySelector('tbody');
+      if (!thead || !tbody) return;
+      if (tbody.querySelector('input, select, textarea')) return;
+      var ths = Array.prototype.slice.call(thead.children);
+      var trs = Array.prototype.slice.call(tbody.children);
+      if (ths.length < 2 || !trs.length) return;
+      var bad = trs.some(function (tr) { return tr.children.length !== ths.length || tr.querySelector('[colspan]'); });
+      if (bad) return;
+      ths.forEach(function (thEl, colIdx) {
+        if (thEl.getAttribute('data-act')) return;
+        thEl.classList.add('sortable');
+        thEl.addEventListener('click', function () {
+          var dir = thEl.getAttribute('data-sortdir') === 'asc' ? 'desc' : 'asc';
+          ths.forEach(function (o) {
+            o.removeAttribute('data-sortdir');
+            var ic = o.querySelector('.sort i'); if (ic) ic.className = 'fa fa-sort';
+          });
+          thEl.setAttribute('data-sortdir', dir);
+          var ic2 = thEl.querySelector('.sort i'); if (ic2) ic2.className = 'fa fa-sort-' + dir;
+          var nums = trs.map(function (tr) { return parseCellNum(tr.children[colIdx].textContent); });
+          var allNum = nums.every(function (n) { return n !== null; });
+          var sign = dir === 'asc' ? 1 : -1;
+          trs.sort(function (a, b) {
+            var av = a.children[colIdx].textContent.trim(), bv = b.children[colIdx].textContent.trim();
+            if (allNum) return (parseCellNum(av) - parseCellNum(bv)) * sign;
+            var r = av.localeCompare(bv, undefined, { numeric: true, sensitivity: 'base' });
+            return r * sign;
+          });
+          trs.forEach(function (tr) { tbody.appendChild(tr); });
+        });
+      });
+    });
+  };
+
   // ---------------- toast & modal ----------------
   ERP.toast = function (msg, kind) {
     var root = document.getElementById('toast-root');
@@ -221,8 +354,8 @@
     coa: { year: 2026, code: '', name: '', page: 1, limit: 15 },
     book: { page: 1, limit: 20, filterOpen: false, from: '2026-01-01', to: '2026-01-31', desc: '', nomor: '', group: '-- All Source -', dim: 'Departement', dimval: '', accFrom: '', accTo: '', reff: '', sort: 'nomor', sortDir: 'asc', importOpen: false, expanded: null, selected: null },
     jurnalForm: { no: '', date: '2026-01-31', group: '', lines: [], remain: false, editIndex: null },
-    pip: { page: 1, limit: 10, rows: [] },
-    inProblem: { page: 1, limit: 10, from: '', to: '', filterOpen: true, postingOpen: false },
+    pip: { page: 1, limit: 10, rows: [], qCode: '', qName: '', qAcc: '', qStatus: '-- ALL --' },
+    inProblem: { page: 1, limit: 10, from: '', to: '', filterOpen: true, postingOpen: false, jlFilterOpen: false, jlFrom: '', jlTo: '', bipFrom: '', bipTo: '' },
     tb: { page: 1, limit: 15, processed: false, from: '01/01/2026', to: '01/31/2026', accFrom: '', accTo: '', headerAccount: true, noZero: false },
     gl: { page: 1, limit: 15, processed: false, from: '01/01/2026', to: '01/31/2026', account: '', accTo: '', withDim: true, excludeAcc: false, noZero: false, showFilter: false },
     bs: { processed: false, layout: 'BS', from: '01/01/2026', to: '01/31/2026' },
@@ -235,8 +368,8 @@
     cashflow: { processed: false, layout: '2020 FP', from: '01/01/2026', to: '01/31/2026', mode: 'month' },
     dimDetail: { processed: false, dim: 'Project', dimval: '', account: '', from: '01/01/2026', to: '01/31/2026', page: 1, limit: 10, showFilter: false },
     dimval: { dim: 'Departement', code: '', name: '', active: '', page: 1, limit: 10 },
-    groupAccount: { filterOpen: false, rows: [], page: 1, limit: 10 },
-    accrued: { filterOpen: false, rows: [], page: 1, limit: 10 },
+    groupAccount: { filterOpen: false, rows: [], page: 1, limit: 10, q: '' },
+    accrued: { filterOpen: false, rows: [], page: 1, limit: 10, dim: 'Project', dimval: '', acccode: '', accname: '', vendor: '' },
     project: { q: '', type: '', page: 1, limit: 10, rows: [] },
     jobType: { rows: [], page: 1, limit: 10 },
     layouts: {
@@ -266,7 +399,8 @@
         buku: S.buku, coaByYear: S.coaByYear, dimvalRows: S.dimvalRows, dimsetupRows: S.dimsetupRows,
         layouts: S.layouts,
         groupAccount: S.groupAccount.rows, accrued: S.accrued.rows, project: S.project.rows,
-        jobType: S.jobType.rows, pip: S.pip.rows, periode: D.periode, setPeriodeTarget: S.setPeriodeTarget
+        jobType: S.jobType.rows, pip: S.pip.rows, periode: D.periode, setPeriodeTarget: S.setPeriodeTarget,
+        company: D.company
       };
       localStorage.setItem(STORE_KEY, JSON.stringify(snap));
     } catch (e) { /* storage penuh / diblokir: abaikan */ }
@@ -293,6 +427,7 @@
       if (Array.isArray(d.pip)) S.pip.rows = d.pip;
       if (d.periode && typeof d.periode === 'object') Object.assign(D.periode, d.periode);
       if (typeof d.setPeriodeTarget === 'string') S.setPeriodeTarget = d.setPeriodeTarget;
+      if (d.company && typeof d.company === 'object') Object.assign(D.company, d.company);
     } catch (e) { /* data rusak: pakai data awal */ }
   };
   ERP.restore();
@@ -412,6 +547,7 @@
       var out = r.render();
       ERP.renderAccounting(out);
       if (r.mount) r.mount();
+      ERP.enhanceTables();
       return;
     }
     location.hash = '#/modules';

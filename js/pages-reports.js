@@ -25,7 +25,7 @@
       var v = typeof o === 'string' ? o : (o.text || o.value);
       return '<option value="' + esc(v) + '"' + (v === current ? ' selected' : '') + '>' + esc(v) + '</option>';
     }).join('');
-    return '<select class="form-control green" style="width:220px" id="' + id + '"><option value=""></option>' + opts + '</select>';
+    return '<select class="form-control green" style="width:220px" id="' + id + '">' + opts + '</select>';
   }
 
   // Generic account picker. cb receives "code | name".
@@ -441,7 +441,7 @@
     st.from = val('pnld-from', st.from); st.to = val('pnld-to', st.to); st.processed = true; ERP.rerender();
   };
   ERP.actions['pnld-export'] = function () {
-    ERP.exportCsv('pnl_dimension.csv', ['Description'].concat(D.is.summary.header),
+    ERP.exportXlsx('pnl_dimension.xlsx', 'Income Statement', ['Description'].concat(D.is.summary.header),
       D.is.summary.rows.map(function (r) { return [r.name].concat(r.vals, [r.total]); }));
   };
 
@@ -482,7 +482,7 @@
     st.processed = true; ERP.rerender();
   };
   ERP.actions['pnla-export'] = function () {
-    ERP.exportCsv('pnl_dimension_best10.csv', ['Description', 'Total'],
+    ERP.exportXlsx('pnl_dimension_best10.xlsx', 'Best 10 Dimension', ['Description', 'Total'],
       S.dimvalRows.filter(function (r) { return r.DimColDesc === S.pnlAll.dim; }).map(function (r, i) { return [r.kode + ' | ' + r.nama, i === 0 ? 4703584000 : 0]; }));
   };
 
@@ -520,7 +520,7 @@
     st.processed = true; ERP.rerender();
   };
   ERP.actions['pnlan-export'] = function () {
-    ERP.exportCsv('pnl_dimension_analysis.csv', ['Description', 'Total'],
+    ERP.exportXlsx('pnl_dimension_analysis.xlsx', 'Dimension Analysis', ['Description', 'Total'],
       S.dimvalRows.filter(function (r) { return r.DimColDesc === S.pnlAnalysis.dimRow; }).map(function (r, i) { return [r.kode + ' | ' + r.nama, i === 0 ? 4703584000 : 0]; }));
   };
 
@@ -555,7 +555,7 @@
     st.processed = true; ERP.rerender();
   };
   ERP.actions['cf-export'] = function () {
-    ERP.exportCsv('cashflow_indirect.csv', ['Src.Code', 'Src.Field', 'Description', 'Jan 2026'],
+    ERP.exportXlsx('cashflow_indirect.xlsx', 'Cashflow Indirect', ['Src.Code', 'Src.Field', 'Description', 'Jan 2026'],
       D.is.summary.rows.map(function (r) { return ['', '', r.name, r.total]; }));
   };
 
@@ -615,7 +615,7 @@
     st.processed = true; st.page = 1; ERP.rerender();
   };
   ERP.actions['dimd-export'] = function () {
-    ERP.exportCsv('detail_transaction_dimension.csv', ['Account#', 'Account Name', 'Trx. Date', 'Trx. Number', 'Description', 'Create By', 'Debit', 'Credit'],
+    ERP.exportXlsx('detail_transaction_dimension.xlsx', 'Detail by Dimension', ['Account#', 'Account Name', 'Trx. Date', 'Trx. Number', 'Description', 'Create By', 'Debit', 'Credit'],
       D.gl.map(function (r) { return [r.kode, r.nama, r.tgl, r.jv, r.uraian, r.createby, r.debit, r.credit]; }));
   };
 })();
