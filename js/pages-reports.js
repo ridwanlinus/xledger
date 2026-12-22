@@ -109,7 +109,7 @@
         th('Debit (LCY)', false) + th('Credit (LCY)', false) + th('End Balance (LCY)', false) + th('Project', false) + th('Budget Item', false) + th('Departement', false) + '</tr>';
       var bodyRows = pg.rows.map(function (r) {
         return '<tr class="clickable-row" data-act="gl-row" data-key="' + r._i + '" title="Click to open transaction detail">' +
-          '<td>' + esc(r.tgl) + '</td><td>' + esc(r.jv) + '</td><td>' + esc(r.uraian) + '</td><td>' + esc(r.createby) + '</td>' +
+          '<td>' + esc(r.tgl) + '</td><td><a href="javascript:void(0)" class="jv-link" data-act="gl-preview" data-key="' + r._i + '" title="Preview JV as PDF">' + esc(r.jv) + '</a></td><td>' + esc(r.uraian) + '</td><td>' + esc(r.createby) + '</td>' +
           '<td class="right">' + fmt(r.debit) + '</td><td class="right">' + fmt(r.credit) + '</td><td class="right">' + fmt(r.akhir) + '</td>' +
           '<td>' + esc(r.proj) + '</td><td>' + esc(r.budget) + '</td><td>' + esc(r.dept) + '</td></tr>';
       }).join('');
@@ -145,6 +145,14 @@
     }
     return null;
   }
+  ERP.actions['gl-preview'] = function (el, e) {
+    if (e && e.stopPropagation) e.stopPropagation();
+    var row = D.gl[parseInt(el.getAttribute('data-key'), 10)];
+    if (!row) return;
+    var m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(row.tgl || ''));
+    var iso = m ? m[3] + '-' + m[2] + '-' + m[1] : '';
+    ERP.openJvPreview(row.jv, iso);
+  };
   ERP.actions['gl-row'] = function (el) {
     var glIdx = parseInt(el.getAttribute('data-key'), 10);
     var row = D.gl[glIdx];

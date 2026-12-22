@@ -855,6 +855,81 @@
 
   ERP.rerender = function () { ERP.route(); };
 
+  // ---------------- JV preview (mirrors the original 'Preview as PDF' modal) ----------------
+  ERP.jvLines = function (jv, iso) {
+    var S = ERP.state;
+    var list = S.buku.filter(function (r) {
+      return String(r.nomor) === String(jv) && (!iso || ERP.wibDate(r.tanggal) === iso);
+    });
+    if (!list.length && iso) {
+      list = S.buku.filter(function (r) { return String(r.nomor) === String(jv); });
+    }
+    return list;
+  };
+  ERP.jvPreviewHtml = function (jv, iso) {
+    var lines = ERP.jvLines(jv, iso);
+    var first = lines[0] || {};
+    var td = 0, tc = 0;
+    var rows = lines.map(function (r) {
+      td += Number(r.debit) || 0; tc += Number(r.credit) || 0;
+      return '<tr><td>' + esc(r.kodeacc) + ' ' + esc(r.namaacc) + '</td><td>' + esc(r.uraian) + '</td><td>' + esc(r.reff) + '</td>' +
+        '<td class="right">' + fmt(r.debit) + '</td><td class="right">' + fmt(r.credit) + '</td></tr>';
+    }).join('');
+    if (!rows) rows = '<tr><td colspan="5" class="empty-cell">No journal lines found.</td></tr>';
+    var co = D.company && D.company.company ? D.company.company : '';
+    return '<div class="jv-paper">' +
+      '<div class="jv-head"><div><div class="jv-brand">Finara</div><div class="jv-company">' + esc(co) + '</div></div>' +
+      '<div class="jv-title"><h4>JOURNAL VOUCHER</h4><div>' + esc(first.kodejurnal || '') + '</div></div></div>' +
+      '<div class="jv-meta"><div><span>JV Number</span><b>' + esc(jv) + '</b></div><div><span>JV Date</span><b>' + esc(iso || '') + '</b></div>' +
+      '<div><span>Created By</span><b>' + esc(first.createby || '') + '</b></div></div>' +
+      '<table class="jv-table"><thead><tr><th>Account</th><th>Description</th><th>Reference</th><th class="right">Debit</th><th class="right">Credit</th></tr></thead>' +
+      '<tbody>' + rows + '</tbody><tfoot><tr><td colspan="3" class="right">TOTAL</td><td class="right">' + fmt(td) + '</td><td class="right">' + fmt(tc) + '</td></tr></tfoot></table>' +
+      '<div class="jv-sign"><div>Prepared By</div><div>Approved By</div></div>' +
+      '</div>';
+  };
+  ERP.openJvPreview = function (jv, iso) {
+    var html = ERP.jvPreviewHtml(jv, iso);
+    ERP._jvPreview = { jv: jv, date: iso, html: html };
+    ERP.openModal('Preview as PDF', html,
+      ERP.btn('btn-light', 'fa-print', 'Print / Save PDF', 'jv-preview-print') +
+      ERP.btn('btn-primary', 'fa-pencil', 'Edit Journal', 'jv-preview-edit', 'data-jv="' + esc(jv) + '" data-date="' + esc(iso || '') + '"') +
+      ERP.btn('btn-light', 'fa-times', 'Close', 'modal-cancel'));
+  };
+  ERP.actions['jv-preview-print'] = function () {
+    var pv = ERP._jvPreview;
+    if (!pv) return;
+    var w = window.open('', '_blank', 'width=900,height=700');
+    if (!w) { ERP.toast('Popup diblokir browser. Izinkan popup untuk mencetak.', 'error'); return; }
+    w.document.write('<!DOCTYPE html><html><head><title>' + esc(pv.jv) + '</title><style>' +
+      'body{font-family:Arial,sans-serif;color:#33332e;margin:24px;font-size:12px}' +
+      '.jv-head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #e60023;padding-bottom:10px;margin-bottom:12px}' +
+      '.jv-brand{color:#e60023;font-size:26px;font-weight:700;letter-spacing:-1px}.jv-company{font-size:12px;color:#62625b}' +
+      '.jv-title{text-align:right}.jv-title h4{margin:0;font-size:16px;letter-spacing:.5px}.jv-title div{color:#62625b}' +
+      '.jv-meta{display:flex;gap:28px;margin-bottom:12px}.jv-meta span{display:block;color:#62625b;font-size:10px;text-transform:uppercase}' +
+      '.jv-table{width:100%;border-collapse:collapse}.jv-table th{background:#f6f6f3;text-align:left;padding:6px 8px;font-size:11px;border-bottom:1px solid #dadad3}' +
+      '.jv-table td{padding:6px 8px;border-bottom:1px solid #e5e5e0}.right{text-align:right}' +
+      '.jv-table tfoot td{font-weight:700;background:#f6f6f3;border-top:1px solid #dadad3}' +
+      '.jv-sign{display:flex;gap:80px;margin-top:48px;text-align:center}.jv-sign div{flex:0 0 160px;border-top:1px solid #62625b;padding-top:6px;font-size:11px}' +
+      '@page{size:A4;margin:14mm}</style></head><body>' + pv.html + '</body></html>');
+    w.document.close();
+    setTimeout(function () { try { w.focus(); w.print(); } catch (e) {} }, 350);
+  };
+  ERP.actions['jv-preview-edit'] = function (el) {
+    var jv = el.getAttribute('data-jv') || '';
+    var iso = el.getAttribute('data-date') || '';
+    var lines = ERP.jvLines(jv, iso);
+    if (!lines.length) { ERP.toast('Journal lines not found.', 'error'); return; }
+    ERP.state.jurnalForm = {
+      no: jv, date: iso || ERP.wibDate(lines[0].tanggal), group: lines[0].kodejurnal || '', remain: false,
+      editOld: { nomor: jv, date: iso || ERP.wibDate(lines[0].tanggal) },
+      lines: lines.map(function (r) {
+        return { account: r.kodeacc + ' | ' + r.namaacc, desc: r.uraian || '', reff: r.reff || '', debit: Number(r.debit) || 0, credit: Number(r.credit) || 0, proj: r.proj || '', budget: r.budget || '', dept: r.dept || '' };
+      })
+    };
+    ERP.closeModal();
+    location.hash = '#/accounting/jurnal-form';
+  };
+
   // ---------------- router ----------------
   ERP.route = function () {
     var raw = (location.hash || '').replace(/^#\/?/, '');
@@ -970,6 +1045,7 @@
       ERP.state.book.importOpen = false;
       var im0 = document.querySelector('.import-menu');
       if (im0) im0.remove();
+      if (ERP.state.book.rowMenu != null) { ERP.state.book.rowMenu = null; ERP.rerender(); }
       return;
     }
     var act = el.getAttribute('data-act');

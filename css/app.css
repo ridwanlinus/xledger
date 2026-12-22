@@ -794,6 +794,71 @@ table.grid td.tebal { font-weight: 700; }
 .bi-bar-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
 .bi-links { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
 
+/* ---------- JV preview link & printable preview ---------- */
+.jv-link { color: #1d6fe0; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.jv-link:hover { color: var(--primary); }
+.jv-paper {
+  background: var(--canvas);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--r-md);
+  padding: 22px 24px;
+  color: var(--text);
+  overflow-x: auto;
+}
+.jv-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; border-bottom: 2px solid var(--primary); padding-bottom: 10px; margin-bottom: 14px; }
+.jv-brand { color: var(--primary); font-size: 24px; font-weight: 700; letter-spacing: -0.6px; line-height: 1; }
+.jv-company { font-size: 12px; color: var(--muted); margin-top: 3px; }
+.jv-title { text-align: right; }
+.jv-title h4 { margin: 0; font-size: 16px; letter-spacing: .4px; color: var(--ink); }
+.jv-title div { font-size: 12px; color: var(--muted); }
+.jv-meta { display: flex; flex-wrap: wrap; gap: 10px 28px; margin-bottom: 14px; font-size: 12.5px; }
+.jv-meta span { display: block; font-size: 10.5px; text-transform: uppercase; letter-spacing: .4px; color: var(--muted); margin-bottom: 2px; }
+.jv-meta b { color: var(--ink); }
+.jv-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.jv-table th { text-align: left; background: var(--surface-card); padding: 7px 8px; font-size: 11px; color: var(--ink); border-bottom: 1px solid var(--border); white-space: nowrap; }
+.jv-table td { padding: 7px 8px; border-bottom: 1px solid var(--border-soft); vertical-align: top; }
+.jv-table th.right, .jv-table td.right { text-align: right; }
+.jv-table tfoot td { font-weight: 700; color: var(--ink); background: var(--surface-card); border-top: 1px solid var(--border); }
+.jv-sign { display: flex; gap: 60px; margin-top: 40px; }
+.jv-sign div { flex: 0 0 150px; border-top: 1px solid var(--muted); padding-top: 6px; text-align: center; font-size: 11px; color: var(--muted); }
+
+/* ---------- Row action dropdown (Jurnal Efective) ---------- */
+.row-menu-wrap { position: relative; display: inline-block; }
+.row-menu-btn { width: 30px; height: 28px; padding: 0; }
+.row-menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  margin-top: 4px;
+  min-width: 140px;
+  background: var(--canvas);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: 6px;
+  z-index: 320;
+  text-align: left;
+  box-shadow: 0 10px 24px rgba(38,38,34,.12);
+}
+.row-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  border: 0;
+  background: none;
+  padding: 8px 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
+  border-radius: 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.row-menu button:hover { background: var(--surface-card); color: var(--ink); }
+.row-menu button.danger { color: var(--danger); }
+.row-menu button.danger:hover { background: #fdeceb; }
+.table-wrap:has(.row-menu) { overflow: visible; }
+
 /* ---------- Group menu pages ---------- */
 .menu-items {
   display: flex;
@@ -1040,6 +1105,93 @@ table.grid td.tebal { font-weight: 700; }
   .login-hero-brand img { height: 84px; }
   .import-menu { right: auto; left: 0; }
   .profile-cols { grid-template-columns: 1fr; }
+  .profile-cols > *, .profile-box, .profile-row > *, .profile-row .input-group, .profile-row .form-control { min-width: 0 !important; max-width: 100% !important; box-sizing: border-box; }
+  .profile-box { overflow: hidden; }
   .two-col { grid-template-columns: 1fr; }
   .bi-row { grid-template-columns: 1fr; }
+
+  /* Mobile: make every content block fit and stay usable */
+  .page-wrap .form-control, .page-wrap select.form-control, .page-wrap textarea.form-control { max-width: 100%; }
+  .filter-row { gap: 8px; }
+  .filter-row[style*="padding-left"], .filter-row[style*="margin-left"] { padding-left: 0 !important; margin-left: 0 !important; }
+  .filter-row label.fld { flex: 1 1 100%; flex-wrap: wrap; margin-left: 0 !important; }
+  .filter-row > .form-control, .filter-row > .lbl + .form-control { max-width: 100% !important; }
+  .chart { overflow-x: auto; }
+  .chart-col { min-width: 24px; }
+  .filter-row label.fld .form-control { flex: 1 1 140px; width: auto !important; min-width: 0; }
+  .book-filter .fg-row { gap: 6px; }
+  .book-filter .fg-lbl { min-width: 0 !important; flex: 1 1 100%; margin-left: 0 !important; }
+  .book-filter .form-control { flex: 1 1 140px; width: auto !important; min-width: 0; max-width: 100%; }
+  .btn { height: 36px; padding: 6px 12px; font-size: 13px; }
+  .btn-sm { height: 30px; padding: 4px 10px; font-size: 11.5px; }
+  .card { margin-bottom: 16px; border-radius: var(--r-md); }
+  .card-header { padding: 12px 14px; }
+  .card-title { font-size: 16px; }
+  .card-body { padding: 14px; }
+  .card-body.tight { padding: 10px; }
+  .card-actions { gap: 6px; }
+  .table-wrap { -webkit-overflow-scrolling: touch; }
+  table.grid { font-size: 11px; }
+  table.grid th, table.grid td { padding: 7px 8px; }
+  .icon-act { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; margin-right: 2px; padding: 0; }
+  .table-footer { flex-direction: column; align-items: stretch; gap: 8px; }
+  .pager { flex-wrap: wrap; }
+  .kpi-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .kpi-card { padding: 12px; }
+  .kpi-val { font-size: 16px; overflow-wrap: anywhere; }
+  .tabs { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; -webkit-overflow-scrolling: touch; }
+  .tab-btn { flex: 0 0 auto; }
+  .modal-overlay { padding: 18px 8px 24px; }
+  .modal-box { border-radius: 24px; }
+  .modal-head { font-size: 18px; padding: 16px 18px 10px; }
+  .modal-body { padding: 14px 18px; max-height: 70vh; }
+  .modal-foot { padding: 10px 18px 18px; flex-wrap: wrap; }
+  .modal-foot .btn { flex: 1 1 auto; }
+  .form-grid { grid-template-columns: 1fr; gap: 4px; }
+  .form-grid > label { margin-top: 8px; font-weight: 700; color: var(--ink); }
+  .jv-paper { padding: 14px; }
+  .jv-head { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .jv-title { text-align: left; }
+  .jv-meta { gap: 8px 18px; }
+  .jv-table { font-size: 11px; min-width: 560px; }
+  .jv-table th, .jv-table td { padding: 6px; }
+  .jv-sign { gap: 18px; margin-top: 26px; }
+  .jv-sign div { flex: 1; }
+  .row-menu { min-width: 128px; }
+  .row-menu button { padding: 9px 10px; }
+  .row-menu-btn { width: 32px !important; height: 32px !important; }
+  .period-grid { grid-template-columns: 1fr; gap: 6px 10px; }
+  .period-grid .grow { width: 100%; }
+  .center-card { margin-top: 8px; }
+  .center-card .card-body { padding: 16px; }
+  .pf-accounts { grid-template-columns: 1fr; gap: 10px; }
+  .aging-grid { grid-template-columns: 1fr; }
+  .profile-row { grid-template-columns: 1fr !important; gap: 4px; }
+  .profile-row label { font-weight: 700; color: var(--ink); }
+  .profile-row .form-control { width: 100% !important; }
+  .pf-accounts .profile-row.pf-acc-row { grid-template-columns: 1fr !important; }
+  .profile-box { padding: 12px; }
+  .company-logo-box { max-width: 100%; }
+  .company-logo-box img { max-width: 100% !important; }
+  .bi-links .btn { flex: 1 1 45%; }
+  .bi-tile { padding: 12px; }
+  .bi-bar-head { font-size: 11.5px; }
+  .report-head h4 { font-size: 15px; }
+  .menu-columns { grid-template-columns: 1fr; }
+  .login-shell { border-radius: 24px; }
+  .login-card { padding: 24px 20px; }
+  .login-hero { padding: 24px 20px; }
+  .login-hero h2 { font-size: 28px; }
+  .login-hero-brand img { height: 72px; }
+}
+@media (max-width: 520px) {
+  .topbar-crumb { display: none; }
+  .topbar-title h1 { font-size: 16px; }
+  .topbar-brand { font-size: 17px; }
+  .company-name, .role-badge { display: none; }
+  .kpi-grid { grid-template-columns: 1fr; }
+  .home-mods { gap: 8px; }
+  .home-mod { width: calc(33.333% - 6px); min-width: 92px; padding: 12px 6px; }
+  .home-mod-ico { width: 40px; height: 40px; font-size: 15px; }
+  .login-hero-brand img { height: 64px; }
 }

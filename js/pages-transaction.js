@@ -342,7 +342,12 @@
           var expanded = st.expanded === idx;
           var focused = st.focusIdx === idx;
           bodyRows += '<tr data-act="book-select" data-key="' + idx + '" class="' + (focused ? 'row-focus' : '') + '" style="cursor:pointer' + (selected ? ';outline:1px solid #3daee9' : '') + '">' +
-            '<td class="center"><button type="button" class="btn btn-sm btn-outline" data-act="book-expand" data-key="' + idx + '" style="padding:1px 7px"><i class="fa fa-caret-' + (expanded ? 'down' : 'right') + '"></i></button></td>' +
+            '<td class="center"><div class="row-menu-wrap"><button type="button" class="btn btn-sm btn-outline row-menu-btn" data-act="book-row-menu" data-key="' + idx + '" title="Actions"><i class="fa fa-play"></i></button>' +
+            (st.rowMenu === idx ? '<div class="row-menu">' +
+              '<button type="button" data-act="book-row-edit" data-key="' + idx + '"><i class="fa fa-pencil"></i> Edit</button>' +
+              '<button type="button" data-act="book-row-print" data-key="' + idx + '"><i class="fa fa-print"></i> Print JV</button>' +
+              '<button type="button" data-act="book-row-delete" data-key="' + idx + '" class="danger"><i class="fa fa-trash"></i> Delete</button></div>' : '') +
+            '</div></td>' +
             '<td>' + esc(r.nomor) + '</td><td>' + ERP.fmtDateLong(r.tanggal) + '</td>' +
             '<td>' + esc(r.kodeacc) + ' | ' + esc(r.namaacc) + '</td>' +
             '<td>' + esc(r.uraian) + '</td><td>' + esc(r.reff) + '</td>' +
@@ -381,8 +386,61 @@
   };
 
   ERP.actions['book-select'] = function (el, e) {
-    if (e.target.closest('[data-act="book-expand"]')) return;
+    if (e.target.closest('[data-act="book-expand"], [data-act="book-row-menu"]')) return;
+    if (e.target.closest('.row-menu')) return;
     S.book.selected = parseInt(el.getAttribute('data-key'), 10);
+    S.book.rowMenu = null;
+    ERP.rerender();
+  };
+  ERP.actions['book-row-menu'] = function (el, e) {
+    e.stopPropagation();
+    var idx = parseInt(el.getAttribute('data-key'), 10);
+    S.book.rowMenu = S.book.rowMenu === idx ? null : idx;
+    ERP.rerender();
+  };
+  ERP.actions['book-row-edit'] = function (el, e) {
+    e.stopPropagation();
+    var r = S.buku[parseInt(el.getAttribute('data-key'), 10)];
+    if (!r) return;
+    var iso = ERP.wibDate(r.tanggal);
+    var lines = ERP.jvLines(r.nomor, iso);
+    S.jurnalForm = {
+      no: r.nomor, date: iso, group: r.kodejurnal || '', remain: false, editOld: { nomor: r.nomor, date: iso },
+      lines: lines.map(function (x) {
+        return { account: x.kodeacc + ' | ' + x.namaacc, desc: x.uraian || '', reff: x.reff || '', debit: Number(x.debit) || 0, credit: Number(x.credit) || 0, proj: x.proj || '', budget: x.budget || '', dept: x.dept || '' };
+      })
+    };
+    S.book.rowMenu = null;
+    location.hash = '#/accounting/jurnal-form';
+  };
+  ERP.actions['book-row-print'] = function (el, e) {
+    e.stopPropagation();
+    var r = S.buku[parseInt(el.getAttribute('data-key'), 10)];
+    if (!r) return;
+    S.book.rowMenu = null;
+    ERP.openJvPreview(r.nomor, ERP.wibDate(r.tanggal));
+  };
+  ERP.actions['book-row-delete'] = function (el, e) {
+    e.stopPropagation();
+    var idx = parseInt(el.getAttribute('data-key'), 10);
+    var r = S.buku[idx];
+    if (!r) return;
+    S.book.rowMenu = null;
+    var iso = ERP.wibDate(r.tanggal);
+    ERP.openModal('Delete Journal',
+      '<p style="margin:0">Delete journal voucher <b>' + esc(r.nomor) + '</b> (' + esc(iso) + ')? Semua baris JV ini akan dihapus.</p>',
+      btn('btn-light', '', 'Cancel', 'modal-cancel') + btn('btn-danger', 'fa-trash', 'Delete', 'book-row-delete-do', 'data-jv="' + esc(r.nomor) + '" data-date="' + esc(iso) + '"'));
+    ERP.rerender();
+  };
+  ERP.actions['book-row-delete-do'] = function (el) {
+    var jv = el.getAttribute('data-jv') || '';
+    var iso = el.getAttribute('data-date') || '';
+    var before = S.buku.length;
+    S.buku = S.buku.filter(function (r) { return !(String(r.nomor) === jv && ERP.wibDate(r.tanggal) === iso); });
+    ERP.bookRowsDirty = true;
+    S.book.selected = null; S.book.expanded = null; S.book.focusIdx = null; S.book.rowMenu = null;
+    ERP.closeModal();
+    ERP.toast((before - S.buku.length) + ' journal line(s) deleted.', 'success');
     ERP.rerender();
   };
   ERP.actions['book-expand'] = function (el, e) {
@@ -768,6 +826,11 @@
     var td = 0, tc = 0;
     st.lines.forEach(function (l) { td += Number(l.debit) || 0; tc += Number(l.credit) || 0; });
     if (Math.abs(td - tc) > 0.009) { ERP.toast('Journal is not balance (Debit ' + fmt(td) + ' vs Credit ' + fmt(tc) + ').', 'error'); return; }
+    if (st.editOld && st.editOld.nomor) {
+      var oldJv = st.editOld.nomor, oldDate = st.editOld.date;
+      S.buku = S.buku.filter(function (r) { return !(String(r.nomor) === oldJv && ERP.wibDate(r.tanggal) === oldDate); });
+      st.editOld = null;
+    }
     st.lines.slice().reverse().forEach(function (l) {
       var acc = String(l.account || '').split('|');
       S.buku.unshift({
