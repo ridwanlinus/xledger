@@ -459,31 +459,93 @@
       ['project', 'Project'],
       ['project-job-type', 'Project Job Type']
     ]},
-    { title: 'Setings', icon: 'fa-cogs', items: [
-      ['bs-layout-lines', 'Layout Balance Sheet'],
-      ['fp-layout-lines', 'Layout Financial Position'],
-      ['is-layout-lines', 'Layout Income Statement'],
-      ['cashflow-indirect-layout', 'Layout Cash Flow,Change Equity,etc'],
-      ['set-periode', 'Set Current Periode'],
-      ['users', 'User & Access'],
-      ['backup', 'Backup, Restore & Audit Trail']
-    ]}
   ];
+
+  var SETTINGS_GROUP = { title: 'Settings', icon: 'fa-cogs', items: [
+    ['bs-layout-lines', 'Layout Balance Sheet'],
+    ['fp-layout-lines', 'Layout Financial Position'],
+    ['is-layout-lines', 'Layout Income Statement'],
+    ['cashflow-indirect-layout', 'Layout Cash Flow,Change Equity,etc'],
+    ['set-periode', 'Set Current Periode'],
+    ['users', 'User & Access'],
+    ['backup', 'Backup, Restore & Audit Trail']
+  ] };
 
   ERP.menuColumns = function () {
     return '<div class="menu-columns">' + GROUPS.map(function (g) {
-      return '<div><h5><i class="fa ' + g.icon + '"></i> ' + g.title + ' </h5><ul>' + g.items.map(function (it) {
-        return '<li><a href="#/accounting/' + it[0] + '" data-act="close-menus"><i class="fa fa-sign-out"></i> ' + esc(it[1]) + ' </a></li>';
+      return '<div class="menu-group"><h5><span class="menu-group-ico"><i class="fa ' + g.icon + '"></i></span> ' + g.title + '</h5><ul>' + g.items.map(function (it) {
+        return '<li><a href="#/accounting/' + it[0] + '" data-act="close-menus"><i class="fa fa-angle-right"></i> ' + esc(it[1]) + '</a></li>';
       }).join('') + '</ul></div>';
     }).join('') + '</div>';
   };
 
-  function megaMenu() {
-    return '<div class="menu-mega" id="acct-mega"><div class="mega-row">' + GROUPS.map(function (g) {
-      return '<div><h5><i class="fa ' + g.icon + '"></i> ' + g.title + ' </h5><ul>' + g.items.map(function (it) {
-        return '<li><a href="#/accounting/' + it[0] + '" data-act="close-menus"><i class="fa fa-sign-out"></i> ' + esc(it[1]) + ' </a></li>';
-      }).join('') + '</ul></div>';
-    }).join('') + '</div></div>';
+  function findItem(key) {
+    var all = GROUPS.concat([SETTINGS_GROUP]);
+    for (var gi = 0; gi < all.length; gi++) {
+      for (var ii = 0; ii < all[gi].items.length; ii++) {
+        if (all[gi].items[ii][0] === key) return { group: all[gi], item: all[gi].items[ii] };
+      }
+    }
+    return null;
+  }
+  ERP.pageLabel = function (key) {
+    var f = findItem(key);
+    return f ? f.item[1] : '';
+  };
+
+  function sidebar() {
+    var cur = ERP.current;
+    return '<aside class="sidebar" id="app-sidebar">' +
+      '<a href="#/accounting/home" class="sidebar-brand"><img src="assets/finara-horizontal.svg" height="34" alt="Finara"></a>' +
+      '<nav class="sidebar-nav">' +
+      '<a class="sb-link' + (cur === 'home' ? ' active' : '') + '" href="#/accounting/home"><i class="fa fa-home"></i> Accounting Home</a>' +
+      '<a class="sb-link" href="#/modules"><i class="fa fa-th-large"></i> All Modules</a>' +
+      GROUPS.map(function (g) {
+        var hasActive = g.items.some(function (it) { return it[0] === cur; });
+        return '<details class="sb-group"' + (hasActive ? ' open' : '') + '>' +
+          '<summary><i class="fa ' + g.icon + '"></i><span>' + g.title + '</span><i class="fa fa-angle-down sb-caret"></i></summary>' +
+          '<ul>' + g.items.map(function (it) {
+            return '<li><a class="sb-item' + (it[0] === cur ? ' active' : '') + '" href="#/accounting/' + it[0] + '">' + esc(it[1]) + '</a></li>';
+          }).join('') + '</ul></details>';
+      }).join('') +
+      '</nav>' +
+      '<div class="sidebar-foot">' +
+      '<div class="sb-user"><span class="avatar"><i class="fa fa-user"></i></span><span><strong>' + esc(D.user.full_name || D.user.username) + '</strong><small>' + esc(D.user.jabatan || D.user.role || '') + '</small></span></div>' +
+      '<button type="button" class="sb-signout" data-act="sign-out"><i class="fa fa-sign-out"></i> Sign Out</button>' +
+      '</div></aside>';
+  }
+
+  function topbar() {
+    var cur = ERP.current;
+    var found = findItem(cur);
+    var title = 'Accounting', crumb = 'Accounting';
+    if (cur === 'home') { title = 'Accounting Home'; crumb = 'Accounting'; }
+    else if (cur === 'settings-home') { title = 'Settings'; crumb = 'Modules / Settings'; }
+    else if (found) { title = found.item[1]; crumb = 'Accounting / ' + found.group.title + ' / ' + found.item[1]; }
+    return '<header class="topbar">' +
+      '<button type="button" class="topbar-burger" data-act="toggle-sidebar" aria-label="Menu"><i class="fa fa-bars"></i></button>' +
+      '<div class="topbar-title"><span class="topbar-crumb">' + esc(crumb) + '</span>' +
+      '<h1>' + esc(title) + '</h1></div>' +
+      '<div class="topbar-right">' +
+      '<span class="company-name">' + esc(D.company.company) + '</span>' +
+      (ERP.role === 'viewer' ? '<span class="role-badge">Viewer · Read-only</span>' : '') +
+      '<div class="user-chip" data-act="toggle-user-menu">' +
+      '<span class="avatar"><i class="fa fa-user"></i></span><span class="user-chip-name">' + esc(D.user.username) + '</span>' +
+      '<div class="user-menu-list" id="user-menu-list">' +
+      '<button type="button" data-act="go-modules">List ERP Modules</button>' +
+      '<button type="button" data-act="outside-scope" data-name="Pending Approval/Task">Pending Approval/Task</button>' +
+      '<button type="button" data-act="outside-scope" data-name="Material Requisition">Material Requisition</button>' +
+      '<button type="button" data-act="outside-scope" data-name="Serah Terima Dokumen">Serah Terima Dokumen</button>' +
+      '<button type="button" data-act="outside-scope" data-name="Catatan Pemakaian Dana">Catatan Pemakaian Dana</button>' +
+      '<button type="button" data-act="user-profile">User Profile</button>' +
+      '<button type="button" data-act="sign-out">Sign Out</button>' +
+      '</div></div></div></header>';
+  }
+
+  function shell(content) {
+    return '<div class="app-shell" id="app-shell">' + sidebar() +
+      '<div class="sidebar-scrim" data-act="close-sidebar"></div>' +
+      '<div class="app-main">' + topbar() + '<div class="page-wrap">' + content + '</div></div></div>';
   }
 
   // ---------------- state ----------------
@@ -628,13 +690,9 @@
   ERP.syncUser();
 
   // ---------------- shell ----------------
-  ERP.navbar = function (withAccounting) {
+  ERP.navbar = function () {
     return '<header class="app-header"><nav class="navbar">' +
-      '<a href="#/modules" class="navbar-brand"><img src="assets/finara-horizontal.svg" height="42" alt="Finara ERP"></a>' +
-      '<ul class="navbar-nav">' +
-      '<li><a href="#/modules" class="nav-link"><i class="fa fa-th-large"></i> Modules</a></li>' +
-      (withAccounting ? '<li><button type="button" class="nav-link" data-act="toggle-acct-menu">Accounting <i class="fa fa-angle-down" style="margin-left:2px"></i></button></li>' : '') +
-      '</ul>' +
+      '<a href="#/modules" class="navbar-brand"><img src="assets/finara-horizontal.svg" height="34" alt="Finara ERP"></a>' +
       '<div class="navbar-right">' +
       '<span class="company-name">' + esc(D.company.company) + '</span>' +
       (ERP.role === 'viewer' ? '<span class="role-badge">Viewer · Read-only</span>' : '') +
@@ -642,28 +700,31 @@
       '<span class="avatar"><i class="fa fa-user"></i></span><span>' + esc(D.user.username) + '</span>' +
       '<div class="user-menu-list" id="user-menu-list">' +
       '<button type="button" data-act="go-modules">List ERP Modules</button>' +
-      '<button type="button" data-act="outside-scope" data-name="Pending Approval/Task">Pending Approval/Task</button>' +
-      '<button type="button" data-act="outside-scope" data-name="Material Requisition">Material Requisition</button>' +
-      '<button type="button" data-act="outside-scope" data-name="Serah Terima Dokumen">Serah Terima Dokumen</button>' +
-      '<button type="button" data-act="outside-scope" data-name="Catatan Pemakaian Dana">Catatan Pemakaian Dana</button>' +
       '<button type="button" data-act="user-profile">User Profile</button>' +
       '<button type="button" data-act="sign-out">Sign Out</button>' +
       '</div></div></div>' +
-      '</nav>' + (withAccounting ? megaMenu() : '') + '</header>';
+      '</nav></header>';
   };
 
   // ---------------- pages: login, modules, home ----------------
   function loginPage() {
-    return '<div class="login-wrap"><div class="login-group">' +
-      '<div class="login-card"><div class="login-logo"><img src="assets/finara-stacked.svg" height="110" alt="Finara Logo"></div>' +
-      '<p class="subtitle">Sign In to your account</p>' +
+    return '<div class="login-wrap"><div class="login-shell">' +
+      '<section class="login-hero">' +
+      '<div class="login-hero-brand"><img src="assets/finara-stacked.svg" height="120" alt="Finara Logo"></div>' +
+      '<h2>Keep every number<br><span>in its place.</span></h2>' +
+      '<p>General ledger, reports, cash, assets and tax in one calm workspace.</p>' +
+      '</section>' +
+      '<section class="login-card">' +
+      '<h4>Welcome back</h4>' +
+      '<p class="subtitle">Sign in to continue to your accounting workspace.</p>' +
       '<form id="login-form" autocomplete="off">' +
-      '<div class="input-group" style="margin-bottom:14px"><span class="addon"><i class="fa fa-user"></i></span><input id="login-user" type="text" class="form-control" placeholder="Username" autocomplete="username"></div>' +
-      '<div class="input-group" style="margin-bottom:16px"><span class="addon"><i class="fa fa-lock"></i></span><input id="login-pass" type="password" class="form-control" placeholder="Password" autocomplete="current-password"></div>' +
+      '<label class="login-lbl">Username</label>' +
+      '<div class="login-field"><i class="fa fa-user"></i><input id="login-user" type="text" class="form-control" placeholder="Enter your username" autocomplete="username"></div>' +
+      '<label class="login-lbl">Password</label>' +
+      '<div class="login-field"><i class="fa fa-lock"></i><input id="login-pass" type="password" class="form-control" placeholder="Enter your password" autocomplete="current-password"></div>' +
       '<div class="login-err" id="login-err"></div>' +
-      '<button type="submit" class="btn btn-primary" id="login-btn" style="padding:7px 26px">Login</button>' +
-      '</form></div>' +
-      '<div class="login-side"><img src="assets/finara-banner.svg" alt="Finara Banner"></div>' +
+      '<button type="submit" class="btn btn-primary login-submit" id="login-btn">Sign In</button>' +
+      '</form></section>' +
       '</div></div>';
   }
 
@@ -681,7 +742,7 @@
         sessionStorage.setItem('ekos.auth', '1');
         sessionStorage.setItem('ekos.auth.user', found.username);
         ERP.syncUser();
-        location.hash = '#/modules';
+        location.hash = '#/accounting/home';
       } else {
         document.getElementById('login-err').textContent = 'Invalid username or password.';
       }
@@ -690,23 +751,31 @@
 
   function modulesPage() {
     var body = '<div class="modules-wrap">' +
+      '<div class="modules-head"><h1>Good day, ' + esc((D.user.full_name || D.user.username).split(' ')[0]) + '</h1><p>Choose a module to start working.</p></div>' +
       '<div class="modules-grid">' +
-      '<a class="module-card" href="#/accounting/home"><span class="module-icon"><i class="fa fa-laptop"></i></span><span><div class="module-name">Accounting</div><div class="module-desc">General Ledger (GL)</div></span></a>' +
+      '<a class="module-card" href="#/accounting/settings-home"><span class="module-icon"><i class="fa fa-cogs"></i></span><span><div class="module-name">Settings</div><div class="module-desc">Layouts, periode, users and backup</div></span><span class="module-go"><i class="fa fa-arrow-right"></i></span></a>' +
       '</div>' +
-      '<div class="card"><div class="card-header"><div class="todo-head"><span class="card-title">Todo List</span><span class="todo-search">Filter <input type="text" placeholder="Type to Search"></span></div></div>' +
-      '<div class="card-body" style="padding:0"><table class="grid" style="border:0"><thead><tr><th style="width:32%">Doc./Task Name <span class="sort"><i class="fa fa-sort"></i></span></th><th style="width:32%">Doc./Task Description</th><th style="width:18%">Created By <span class="sort"><i class="fa fa-sort"></i></span></th><th>Created @ <span class="sort"><i class="fa fa-sort-desc"></i></span></th></tr></thead><tbody><tr><td colspan="4" class="empty-cell">There are no records to show</td></tr></tbody></table></div></div>' +
-      '<div class="card"><div class="card-header"><span class="card-title">Activity / Agenda</span></div><div class="card-body activity-box"></div></div>' +
       '</div>';
-    return ERP.navbar(false) + body;
+    return ERP.navbar() + body;
   }
 
   function homePage() {
-    var body = ERP.card('Accounting &gt; Menus', '', ERP.menuColumns(), { tight: true });
-    return ERP.navbar(true) + '<div class="page-wrap">' + body + '</div>';
+    var body = ERP.menuColumns();
+    return shell(body);
+  }
+
+  function settingsHomePage() {
+    var g = SETTINGS_GROUP;
+    var body = '<div class="menu-columns">' +
+      '<div class="menu-group"><h5><span class="menu-group-ico"><i class="fa ' + g.icon + '"></i></span> ' + g.title + '</h5><ul>' +
+      g.items.map(function (it) {
+        return '<li><a href="#/accounting/' + it[0] + '" data-act="close-menus"><i class="fa fa-angle-right"></i> ' + esc(it[1]) + '</a></li>';
+      }).join('') + '</ul></div></div>';
+    return shell(body);
   }
 
   ERP.renderAccounting = function (content) {
-    document.getElementById('app').innerHTML = ERP.navbar(true) + '<div class="page-wrap">' + content + '</div>';
+    document.getElementById('app').innerHTML = shell(content);
   };
 
   ERP.rerender = function () { ERP.route(); };
@@ -717,7 +786,7 @@
     var auth = sessionStorage.getItem('ekos.auth') === '1';
     ERP.state.loggedIn = auth;
     if (!auth && raw !== 'page/login') { location.hash = '#/page/login'; return; }
-    if (auth && (raw === '' || raw === 'page/login')) { location.hash = '#/modules'; return; }
+    if (auth && (raw === '' || raw === 'page/login')) { location.hash = '#/accounting/home'; return; }
 
     var app = document.getElementById('app');
     window.scrollTo(0, 0);
@@ -735,6 +804,11 @@
     if (raw === 'accounting' || raw === 'accounting/home') {
       ERP.current = 'home';
       app.innerHTML = homePage();
+      return;
+    }
+    if (raw === 'accounting/settings-home') {
+      ERP.current = 'settings-home';
+      app.innerHTML = settingsHomePage();
       return;
     }
     if (raw.indexOf('accounting/') === 0) {
@@ -794,10 +868,13 @@
     var im = document.querySelector('.import-menu');
     if (im) im.remove();
   };
-  ERP.actions['toggle-acct-menu'] = function (el, e) {
-    e.stopPropagation();
-    var m = document.getElementById('acct-mega');
-    if (m) m.classList.toggle('open');
+  ERP.actions['toggle-sidebar'] = function () {
+    var sh = document.getElementById('app-shell');
+    if (sh) sh.classList.toggle('sidebar-open');
+  };
+  ERP.actions['close-sidebar'] = function () {
+    var sh = document.getElementById('app-shell');
+    if (sh) sh.classList.remove('sidebar-open');
   };
   ERP.actions['toggle-user-menu'] = function (el, e) {
     if (e.target.closest && e.target.closest('.user-menu-list')) return;
