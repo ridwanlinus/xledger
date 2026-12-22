@@ -106,21 +106,59 @@
     return '<th class="sortable' + (right ? ' right' : '') + '" data-act="book-sort" data-key="' + key + '">' + esc(label) + ' <span class="sort"><i class="fa ' + icon + '"></i></span></th>';
   }
 
-  // ---------------- Jurnal Link ----------------
+  // ---------------- Jurnal Link (JV submodul yang belum diposting) ----------------
+  function jurnalLinkRows() {
+    var st = S.inProblem;
+    return S.buku.map(function (r, i) { return Object.assign({}, r, { _idx: i }); }).filter(function (r) {
+      var g = String(r.kodejurnal || '');
+      if (g === 'JV' || g === 'YEA') return false;
+      if (r.posted) return false;
+      var d = ERP.wibDate(r.tanggal);
+      if (st.jlFrom && d < st.jlFrom) return false;
+      if (st.jlTo && d > st.jlTo) return false;
+      return true;
+    });
+  }
+  function jurnalLinkJvs(rows) {
+    var map = {};
+    rows.forEach(function (r) { map[r.nomor] = true; });
+    return Object.keys(map);
+  }
+  function openLinkingEdit(idx) {
+    var r = S.buku[idx];
+    if (!r) return;
+    ERP.openModal('Edit Journal - ' + esc(r.nomor),
+      '<div class="form-grid">' +
+      '<label>JV Number</label><input class="form-control" id="je-nomor" value="' + esc(r.nomor) + '">' +
+      '<label>JV Date</label><input class="form-control green" type="date" id="je-date" value="' + esc(ERP.wibDate(r.tanggal)) + '">' +
+      '<label>Account</label><input class="form-control" id="je-acc" value="' + esc(r.kodeacc + ' | ' + r.namaacc) + '">' +
+      '<label>Description</label><input class="form-control" id="je-desc" value="' + esc(r.uraian) + '">' +
+      '<label>Reference</label><input class="form-control" id="je-ref" value="' + esc(r.reff) + '">' +
+      '<label>Debit</label><input class="form-control" type="number" step="0.01" id="je-debit" value="' + r.debit + '">' +
+      '<label>Credit</label><input class="form-control" type="number" step="0.01" id="je-credit" value="' + r.credit + '">' +
+      '</div>', btn('btn-light', '', 'Cancel', 'modal-cancel') + btn('btn-primary', 'fa-save', 'Save', 'jurnal-edit-save', 'data-key="' + idx + '"'));
+  }
   ERP.routes['jurnal'] = {
     render: function () {
       var st = S.inProblem;
-      var actions = btn('btn-primary', 'fa-pencil', 'Edit', 'jurnal-noop') +
-        btn('btn-primary', 'fa-trash', 'Delete', 'jurnal-noop') +
+      var all = jurnalLinkRows();
+      var pg = ERP.paginate(all, st);
+      var sel = (st.jurnalSel || []).filter(function (i) { return S.buku[i] && !S.buku[i].posted; });
+      st.jurnalSel = sel;
+      var actions = btn('btn-primary', 'fa-pencil', 'Edit', 'jurnal-edit') +
+        btn('btn-primary', 'fa-trash', 'Delete', 'jurnal-delete') +
         '<div class="import-wrap"><button type="button" class="btn btn-primary" data-act="jurnal-posting-toggle"><i class="fa fa-check"></i> Posting' +
         (st.postingOpen ? ' <i class="fa fa-angle-up"></i>' : ' <i class="fa fa-angle-down"></i>') + '</button>' +
-        (st.postingOpen ? '<div class="import-menu"><button type="button" data-act="jurnal-posting-do">Posting 1 JV</button><button type="button" data-act="jurnal-posting-do">Posting Selected 0 JV</button><button type="button" data-act="jurnal-posting-do">Posting All JV</button></div>' : '') + '</div>' +
+        (st.postingOpen ? '<div class="import-menu">' +
+          '<button type="button" data-act="jurnal-posting-do" data-batch="one">Posting 1 JV</button>' +
+          '<button type="button" data-act="jurnal-posting-do" data-batch="selected">Posting Selected ' + sel.length + ' JV</button>' +
+          '<button type="button" data-act="jurnal-posting-do" data-batch="all">Posting All JV (' + jurnalLinkJvs(all).length + ')</button></div>' : '') + '</div>' +
         btn('btn-primary', 'fa-print', 'Print JV', 'print') +
         btn('btn-primary', 'fa-file-excel-o', 'Export', 'jurnal-export') +
         btn('btn-primary', 'fa-filter', 'Filter', 'jurnal-toggle-filter') +
         btn('btn-primary', 'fa-times', 'Close', 'close');
-      var head = '<tr>' + th('', false, false) + th('', false, false) + th('JV Number', false, 'fa-sort-desc') +
-        th('JV Date', false) + th('Account', false) + th('Description', false, false) +
+      var head = '<tr>' + th('', false, false) + th('JV Number', false, 'fa-sort-desc') +
+        th('JV Date', false) + th('Group', false) + th('Account', false) + th('Description', false, false) +
         th('Debit', false) + th('Credit', false) + th('Project', false) + th('Budget Item', false) + th('Departement', false) + '</tr>';
       var filterHtml = '';
       if (st.jlFilterOpen) {
@@ -129,24 +167,112 @@
           '<input type="date" class="form-control sm" id="jl-to" value="' + esc(st.jlTo || '') + '">' +
           btn('btn-primary btn-sm', '', 'Apply Filter', 'jurnal-filter-apply') + btn('btn-light btn-sm', 'fa-eraser', 'Clear Filter', 'jurnal-filter-clear') + '</div>';
       }
-      var body = filterHtml + '<div class="table-wrap"><table class="grid"><thead>' + head + '</thead><tbody>' +
-        '<tr><td colspan="11" class="empty-cell">There are no records to show</td></tr></tbody></table></div>' +
-        '<div class="table-footer"><span>Showing 1 to 0 of 0 entries</span><span></span>' + ERP.pager('jurnalEmpty', 1, 1) + '</div>';
+      var bodyRows = '';
+      if (!pg.rows.length) {
+        bodyRows = '<tr><td colspan="11" class="empty-cell">There are no records to show</td></tr>';
+      } else {
+        pg.rows.forEach(function (r) {
+          var on = sel.indexOf(r._idx) >= 0;
+          bodyRows += '<tr data-act="jurnal-sel" data-key="' + r._idx + '" style="cursor:pointer' + (on ? ';background:#e8f1fa' : '') + '">' +
+            '<td class="center"><input type="checkbox" data-act="jurnal-sel" data-key="' + r._idx + '"' + (on ? ' checked' : '') + '></td>' +
+            '<td>' + esc(r.nomor) + '</td><td>' + ERP.fmtDateLong(r.tanggal) + '</td><td>' + esc(r.kodejurnal) + '</td>' +
+            '<td>' + esc(r.kodeacc) + ' | ' + esc(r.namaacc) + '</td><td>' + esc(r.uraian) + '</td>' +
+            '<td class="right">' + fmt(r.debit) + '</td><td class="right">' + fmt(r.credit) + '</td>' +
+            '<td>' + esc(dimLabel('Project', r.proj)) + '</td><td>' + esc(r.budget ? dimLabel('Budget Item', r.budget) : '') + '</td><td>' + esc(dimLabel('Departement', r.dept)) + '</td></tr>';
+        });
+      }
+      var body = filterHtml + '<div class="table-wrap"><table class="grid"><thead>' + head + '</thead><tbody>' + bodyRows + '</tbody></table></div>' +
+        '<div class="table-footer"><span>Showing ' + (pg.total ? pg.start + 1 : 0) + ' to ' + (pg.total ? pg.start + pg.rows.length : 0) + ' of ' + pg.total + ' entries (' + jurnalLinkJvs(all).length + ' JV belum diposting)</span>' +
+        '<span style="display:flex;align-items:center;gap:8px">Limit per page <input type="number" class="form-control sm" style="width:64px" value="' + st.limit + '" id="jl-limit"></span>' +
+        ERP.pager('inProblem', pg.page, pg.pages) + '</div>';
       return card('Journal Link from Submodul', actions, body, { tight: true });
+    },
+    mount: function () {
+      var lim = document.getElementById('jl-limit');
+      if (lim) lim.addEventListener('change', function () { var v = parseInt(this.value, 10); if (v > 0) { S.inProblem.limit = v; S.inProblem.page = 1; ERP.rerender(); } });
     }
   };
   ERP.actions['jurnal-posting-toggle'] = function () { S.inProblem.postingOpen = !S.inProblem.postingOpen; ERP.rerender(); };
-  ERP.actions['jurnal-posting-do'] = function () { S.inProblem.postingOpen = false; ERP.toast('There are no journal records to post.'); ERP.rerender(); };
-  ERP.actions['jurnal-noop'] = function () { ERP.toast('There are no journal records to process.'); };
-  ERP.actions['jurnal-export'] = function () { ERP.toast('No data to export.'); };
+  ERP.actions['jurnal-sel'] = function (el) {
+    var k = parseInt(el.getAttribute('data-key'), 10);
+    var list = S.inProblem.jurnalSel || (S.inProblem.jurnalSel = []);
+    var at = list.indexOf(k);
+    if (at >= 0) list.splice(at, 1); else list.push(k);
+    ERP.rerender();
+  };
+  ERP.actions['jurnal-edit'] = function () {
+    var list = S.inProblem.jurnalSel || [];
+    if (!list.length) { ERP.toast('Centang satu baris jurnal dulu.', 'error'); return; }
+    openLinkingEdit(list[0]);
+  };
+  ERP.actions['jurnal-edit-save'] = function (el) {
+    var idx = parseInt(el.getAttribute('data-key'), 10);
+    var r = S.buku[idx];
+    if (!r) { ERP.closeModal(); return; }
+    r.nomor = document.getElementById('je-nomor').value;
+    r.tanggal = document.getElementById('je-date').value + 'T00:00:00.000Z';
+    var acc = document.getElementById('je-acc').value.split('|');
+    r.kodeacc = (acc[0] || '').trim(); r.namaacc = (acc[1] || '').trim();
+    r.uraian = document.getElementById('je-desc').value;
+    r.reff = document.getElementById('je-ref').value;
+    r.debit = Number(document.getElementById('je-debit').value) || 0;
+    r.credit = Number(document.getElementById('je-credit').value) || 0;
+    S.inProblem.jurnalSel = [];
+    ERP.closeModal(); ERP.toast('Journal updated.', 'success'); ERP.rerender();
+  };
+  ERP.actions['jurnal-delete'] = function () {
+    var list = S.inProblem.jurnalSel || [];
+    if (!list.length) { ERP.toast('Centang satu baris jurnal dulu.', 'error'); return; }
+    var jv = S.buku[list[0]].nomor;
+    var n = S.buku.filter(function (r) { return r.nomor === jv; }).length;
+    ERP.openModal('Delete Journal', '<p style="margin:0">Hapus JV <b>' + esc(jv) + '</b> (' + n + ' baris) dari Jurnal Link?</p>',
+      btn('btn-light', '', 'Cancel', 'modal-cancel') + btn('btn-danger', 'fa-trash', 'Delete', 'jurnal-delete-do', 'data-jv="' + esc(jv) + '"'));
+  };
+  ERP.actions['jurnal-delete-do'] = function (el) {
+    var jv = el.getAttribute('data-jv');
+    S.buku = S.buku.filter(function (r) { return r.nomor !== jv; });
+    S.inProblem.jurnalSel = [];
+    ERP.closeModal(); ERP.toast('JV ' + jv + ' deleted.', 'success'); ERP.rerender();
+  };
+  ERP.actions['jurnal-posting-do'] = function (el) {
+    var batch = el.getAttribute('data-batch') || 'all';
+    var st = S.inProblem;
+    var rows = jurnalLinkRows();
+    var target = {};
+    var sel = st.jurnalSel || [];
+    if (batch === 'one' || batch === 'selected') {
+      if (!sel.length) { ERP.toast('Centang minimal satu baris jurnal dulu.', 'error'); return; }
+      if (batch === 'one') target[S.buku[sel[0]].nomor] = true;
+      else sel.forEach(function (i) { target[S.buku[i].nomor] = true; });
+    } else {
+      rows.forEach(function (r) { target[r.nomor] = true; });
+    }
+    var lines = 0;
+    S.buku.forEach(function (r) {
+      var g = String(r.kodejurnal || '');
+      if (r.posted || !target[r.nomor] || g === 'JV' || g === 'YEA') return;
+      r.posted = true; lines++;
+    });
+    var posts = Object.keys(target).length;
+    st.jurnalSel = []; st.postingOpen = false; st.page = 1;
+    ERP.toast(posts + ' JV diposting (' + lines + ' baris).', 'success');
+    ERP.rerender();
+  };
+  ERP.actions['jurnal-export'] = function () {
+    var rows = jurnalLinkRows();
+    ERP.exportXlsx('journal_link.xlsx', 'Journal Link',
+      ['JV Number', 'JV Date', 'Group', 'Account Code', 'Account Name', 'Description', 'Reference', 'Debit', 'Credit', 'Project', 'Budget Item', 'Departement'],
+      rows.map(function (r) { return [r.nomor, ERP.wibDate(r.tanggal), r.kodejurnal, r.kodeacc, r.namaacc, r.uraian, r.reff, Number(r.debit) || 0, Number(r.credit) || 0, r.proj, r.budget, r.dept]; }));
+  };
   ERP.actions['jurnal-toggle-filter'] = function () { S.inProblem.jlFilterOpen = !S.inProblem.jlFilterOpen; ERP.rerender(); };
   ERP.actions['jurnal-filter-apply'] = function () {
     S.inProblem.jlFrom = (document.getElementById('jl-from') || {}).value || '';
     S.inProblem.jlTo = (document.getElementById('jl-to') || {}).value || '';
+    S.inProblem.page = 1;
     ERP.rerender();
   };
   ERP.actions['jurnal-filter-clear'] = function () {
-    S.inProblem.jlFrom = ''; S.inProblem.jlTo = '';
+    S.inProblem.jlFrom = ''; S.inProblem.jlTo = ''; S.inProblem.page = 1;
     ERP.rerender();
   };
 
@@ -300,11 +426,20 @@
     ERP.downloadExport('list_jurnal.xlsx', 'list_jurnal.xlsx');
   };
   ERP.actions['book-import-toggle'] = function () { S.book.importOpen = !S.book.importOpen; ERP.rerender(); };
+  var BOOK_IMPORT_HEADER = ['JV Number', 'JV Date', 'Account Code', 'Account Name', 'Description', 'Reference', 'Debit', 'Credit', 'Group Jurnal', 'Project', 'Budget Item', 'Departement'];
   ERP.actions['book-template'] = function () {
     S.book.importOpen = false;
-    ERP.downloadExport('journal_import_template.xlsx', 'journal_import_template.xlsx');
+    ERP.exportXlsx('journal_import_template.xlsx', 'Jurnal', BOOK_IMPORT_HEADER, [
+      ['JV/2602-0001', '2026-02-01', '110101', coaNama('110101'), 'Contoh jurnal debit', 'REF-001', 100000, 0, 'JV', 'RDM', '', '0001'],
+      ['JV/2602-0001', '2026-02-01', '110102', coaNama('110102'), 'Contoh jurnal kredit', 'REF-001', 0, 100000, 'JV', 'RDM', '', '0001']
+    ]);
     ERP.rerender();
   };
+  function coaNama(code) {
+    var a = (D.coaOptions || []).filter(function (x) { return x.kode === code; })[0];
+    return a ? a.nama : '';
+  }
+  ERP.actions['modal-cancel'] = function () { ERP.closeModal(); };
   ERP.actions['book-upload'] = function () {
     S.book.importOpen = false;
     var im = document.querySelector('.import-menu');
@@ -312,17 +447,99 @@
     ERP.openModal('Upload Excel',
       '<div class="upload-box" style="text-align:center;padding:10px 0">' +
       '<label for="file-upload" style="display:block;font-weight:700;margin-bottom:10px">Select Excel File</label>' +
-      '<input type="file" id="file-upload" accept=".xlsx,.xls" class="form-control" style="height:auto;padding:8px">' +
-      '<p style="margin:10px 0 4px;color:#6b7785">Choose a file or drop it here...</p>' +
-      '<p style="margin:0;color:#98a3ad;font-size:12px">Supported formats: .xlsx, .xls</p></div>',
+      '<input type="file" id="file-upload" accept=".xlsx,.csv" class="form-control" style="height:auto;padding:8px">' +
+      '<p style="margin:10px 0 4px;color:#6b7785">Pilih file .xlsx atau .csv sesuai template.</p>' +
+      '<p style="margin:0;color:#98a3ad;font-size:12px">Kolom: ' + BOOK_IMPORT_HEADER.join(', ') + '</p></div>',
       btn('btn-light', '', 'Cancel', 'modal-cancel') + btn('btn-primary', 'fa-upload', 'Import', 'book-import-do'));
   };
-  ERP.actions['modal-cancel'] = function () { ERP.closeModal(); };
+  function parseImportDate(v) {
+    v = String(v == null ? '' : v).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return v;
+    var m = /^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/.exec(v);
+    if (m) return m[3] + '-' + String(m[2]).padStart(2, '0') + '-' + String(m[1]).padStart(2, '0');
+    if (/^\d+(\.\d+)?$/.test(v) && Number(v) > 20000) {
+      var ms = Date.UTC(1899, 11, 30) + Math.floor(Number(v)) * 86400000;
+      return new Date(ms).toISOString().slice(0, 10);
+    }
+    return '';
+  }
+  var IMPORT_ALIAS = {
+    'jv number': 'nomor', 'nomor': 'nomor', 'journal number': 'nomor', 'no jurnal': 'nomor',
+    'jv date': 'tanggal', 'tanggal': 'tanggal', 'date': 'tanggal', 'trx date': 'tanggal',
+    'account code': 'kodeacc', 'kodeacc': 'kodeacc', 'account': 'kodeacc', 'kode account': 'kodeacc',
+    'account name': 'namaacc', 'namaacc': 'namaacc', 'nama account': 'namaacc',
+    'description': 'uraian', 'uraian': 'uraian', 'keterangan': 'uraian',
+    'reference': 'reff', 'reff': 'reff', 'ref': 'reff',
+    'debit': 'debit', 'credit': 'credit', 'kredit': 'credit',
+    'group jurnal': 'kodejurnal', 'group': 'kodejurnal', 'kodejurnal': 'kodejurnal', 'group journal': 'kodejurnal',
+    'project': 'proj', 'proj': 'proj', 'budget item': 'budget', 'budget': 'budget',
+    'departement': 'dept', 'department': 'dept', 'dept': 'dept'
+  };
+  function finishBookImport(rows, fileName) {
+    if (!rows || !rows.length) { ERP.toast('File kosong.', 'error'); return; }
+    var header = rows[0].map(function (h) { return String(h || '').trim().toLowerCase(); });
+    var colOf = {};
+    header.forEach(function (h, i) {
+      var key = IMPORT_ALIAS[h];
+      if (key && colOf[key] == null) colOf[key] = i;
+    });
+    if (colOf.nomor == null || colOf.kodeacc == null) {
+      ERP.closeModal();
+      ERP.toast('Header wajib: JV Number dan Account Code. Lihat template.', 'error');
+      return;
+    }
+    var groupByText = {};
+    (D.kodejurnal || []).forEach(function (k) { groupByText[String(k.text || '').trim().toLowerCase()] = k.value; groupByText[String(k.value || '').trim().toLowerCase()] = k.value; });
+    var added = 0, skipped = 0, newRows = [];
+    rows.slice(1).forEach(function (row) {
+      function cell(k) { var i = colOf[k]; return i == null ? '' : String(row[i] == null ? '' : row[i]).trim(); }
+      var nomor = cell('nomor'), code = cell('kodeacc').split('|')[0].trim();
+      if (!nomor || !code) { skipped++; return; }
+      var date = parseImportDate(cell('tanggal')) || '2026-01-31';
+      var gRaw = cell('kodejurnal') || 'JV';
+      var group = groupByText[gRaw.toLowerCase()] || gRaw;
+      var name = cell('namaacc').split('|').pop().trim();
+      if (!name || name === code) name = coaNama(code);
+      newRows.push({
+        nomor: nomor, tanggal: date + 'T00:00:00.000Z', kodeacc: code, namaacc: name,
+        uraian: cell('uraian'), reff: cell('reff'),
+        debit: Number(String(cell('debit')).replace(/,/g, '')) || 0,
+        credit: Number(String(cell('credit')).replace(/,/g, '')) || 0,
+        kodejurnal: group, createby: ERP.user.username,
+        proj: cell('proj'), budget: cell('budget'), dept: cell('dept')
+      });
+      added++;
+    });
+    if (!added) {
+      ERP.closeModal();
+      ERP.toast('Tidak ada baris valid (perlu JV Number dan Account Code).', 'error');
+      return;
+    }
+    newRows.slice().reverse().forEach(function (r) { S.buku.unshift(r); });
+    S.book.page = 1;
+    ERP.closeModal();
+    ERP.toast(added + ' baris jurnal diimpor dari ' + fileName + (skipped ? ' (' + skipped + ' baris dilewati)' : '') + '.', 'success');
+    ERP.rerender();
+  }
   ERP.actions['book-import-do'] = function () {
     var f = document.getElementById('file-upload');
     if (!f || !f.files || !f.files.length) { ERP.toast('Choose a file first.', 'error'); return; }
-    ERP.closeModal();
-    ERP.toast('Import Excel is a demo in this clone (' + f.files[0].name + ').', 'success');
+    var file = f.files[0];
+    var name = file.name || '';
+    if (/\.csv$/i.test(name)) {
+      var rd = new FileReader();
+      rd.onload = function () {
+        try { finishBookImport(ERP.parseCsv(String(rd.result || '')), name); }
+        catch (e) { ERP.toast('Gagal membaca CSV: ' + e.message, 'error'); }
+      };
+      rd.onerror = function () { ERP.toast('Gagal membaca file.', 'error'); };
+      rd.readAsText(file);
+    } else {
+      ERP.readXlsx(file, function (err, rows) {
+        if (err) { ERP.toast('Gagal membaca Excel: ' + err.message, 'error'); return; }
+        finishBookImport(rows, name);
+      });
+    }
   };
   ERP.actions['book-pick-acc'] = function (el) {
     var target = el.getAttribute('data-target') || 'book-acc-from';
@@ -739,21 +956,68 @@
   ERP.actions['pr-save'] = function () { saveJournal(S.pipReclassForm, { afterSave: '#/accounting/pip' }); };
   ERP.actions['pr-close'] = function () { location.hash = '#/accounting/pip'; };
 
-  // ---------------- Book in Problem ----------------
+  // ---------------- Book in Problem (JV tidak balance) ----------------
+  function unbalancedGroups() {
+    var st = S.inProblem;
+    var map = {}, order = [];
+    S.buku.forEach(function (r, i) {
+      var d = ERP.wibDate(r.tanggal);
+      if (st.bipFrom && d < st.bipFrom) return;
+      if (st.bipTo && d > st.bipTo) return;
+      var g = map[r.nomor];
+      if (!g) { g = map[r.nomor] = { nomor: r.nomor, date: d, kodejurnal: r.kodejurnal, lines: [], debit: 0, credit: 0 }; order.push(g); }
+      g.lines.push(Object.assign({}, r, { _idx: i }));
+      g.debit += Number(r.debit) || 0;
+      g.credit += Number(r.credit) || 0;
+    });
+    return order.filter(function (g) { return Math.abs(g.debit - g.credit) > 0.009; });
+  }
   ERP.routes['book-in-problem'] = {
     render: function () {
+      var st = S.inProblem;
+      var groups = unbalancedGroups();
       var actions = btn('btn-primary', '', 'Filter', 'bip-toggle-filter') + btn('btn-primary', '', 'Print JV', 'print') + btn('btn-primary', 'fa-times', 'Close', 'close');
       var filters = '';
-      if (S.inProblem.filterOpen) {
-        filters = '<div class="filter-row"><span class="lbl">Trx. Date</span><input type="date" class="form-control sm" id="bip-from" value="' + esc(S.inProblem.bipFrom || '') + '"><span class="lbl">until</span><input type="date" class="form-control sm" id="bip-to" value="' + esc(S.inProblem.bipTo || '') + '">' +
+      if (st.filterOpen) {
+        filters = '<div class="filter-row"><span class="lbl">Trx. Date</span><input type="date" class="form-control sm" id="bip-from" value="' + esc(st.bipFrom || '') + '"><span class="lbl">until</span><input type="date" class="form-control sm" id="bip-to" value="' + esc(st.bipTo || '') + '">' +
           btn('btn-primary btn-sm', '', 'Apply Filter', 'bip-apply') + btn('btn-light btn-sm', 'fa-eraser', 'Clear Filter', 'bip-clear') + '</div>';
       }
       var head = '<tr>' + th('JV Number', false, 'fa-sort-asc') + th('JV Date', false) + th('Account', false) + th('Description', false, false) + th('Debit', false) + th('Credit', false) + th('Action', false, false) + '</tr>';
-      var body = filters + '<div class="table-wrap"><table class="grid"><thead>' + head + '</thead><tbody><tr><td colspan="7" class="empty-cell">There are no records to show</td></tr></tbody></table></div>' +
-        '<div class="table-footer"><span>Showing 1 to 0 of 0 entries</span><span style="display:flex;align-items:center;gap:8px">Limit per page <select class="form-control sm" style="width:70px"><option>10</option><option>20</option></select></span>' +
-        ERP.pager('bipEmpty', 1, 1) + '</div>';
+      var rows = '';
+      var lineCount = 0;
+      groups.forEach(function (g) {
+        lineCount += g.lines.length;
+        rows += '<tr style="background:#fff4e5;font-weight:700"><td>' + esc(g.nomor) + '</td><td>' + esc(ERP.fmtDateLong(g.date)) + '</td>' +
+          '<td colspan="2">' + esc(g.kodejurnal) + ' — Debit ' + fmt(g.debit) + ' vs Credit ' + fmt(g.credit) + '</td>' +
+          '<td class="right">' + fmt(g.debit) + '</td><td class="right">' + fmt(g.credit) + '</td>' +
+          '<td class="right" style="color:#b94a42">Selisih ' + fmt(g.debit - g.credit) + '</td></tr>';
+        g.lines.forEach(function (r) {
+          rows += '<tr><td></td><td>' + esc(ERP.fmtDateLong(r.tanggal)) + '</td><td>' + esc(r.kodeacc) + ' | ' + esc(r.namaacc) + '</td>' +
+            '<td>' + esc(r.uraian) + '</td><td class="right">' + fmt(r.debit) + '</td><td class="right">' + fmt(r.credit) + '</td>' +
+            '<td class="center"><button type="button" class="btn btn-primary btn-sm" data-act="bip-open" data-key="' + r._idx + '"><i class="fa fa-book"></i> Open</button></td></tr>';
+        });
+      });
+      if (!rows) rows = '<tr><td colspan="7" class="empty-cell">There are no records to show</td></tr>';
+      var body = filters + '<div class="table-wrap"><table class="grid"><thead>' + head + '</thead><tbody>' + rows + '</tbody></table></div>' +
+        '<div class="table-footer"><span>' + groups.length + ' JV tidak balance, ' + lineCount + ' baris</span><span></span></div>';
       return card('Journal Voucher - in Problem', actions, body, { tight: true });
     }
+  };
+  ERP.actions['bip-open'] = function (el) {
+    var idx = parseInt(el.getAttribute('data-key'), 10);
+    var row = S.buku[idx];
+    if (!row) return;
+    var st = S.book;
+    st.desc = ''; st.group = '-- All Source -'; st.dim = 'Departement'; st.dimval = '';
+    st.from = ''; st.to = ''; st.reff = ''; st.accFrom = ''; st.accTo = '';
+    st.nomor = row.nomor;
+    st.sort = null; st.sortDir = 'asc'; st.expanded = null; st.focusIdx = null;
+    st.filterOpen = false; st.page = 1;
+    var rows = ERP.bookRows ? ERP.bookRows() : [];
+    var hit = null;
+    for (var i = 0; i < rows.length; i++) { if (rows[i]._idx === idx) { hit = rows[i]; break; } }
+    if (hit) { st.selected = hit._idx; st.focusIdx = hit._idx; st.page = Math.floor(rows.indexOf(hit) / st.limit) + 1; }
+    location.hash = '#/accounting/book';
   };
   ERP.actions['bip-toggle-filter'] = function () { S.inProblem.filterOpen = !S.inProblem.filterOpen; ERP.rerender(); };
   ERP.actions['bip-apply'] = function () {

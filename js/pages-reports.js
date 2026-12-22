@@ -88,6 +88,8 @@
             if (r.kode > to) return false;
           }
           if (st.noZero && r.debit === 0 && r.credit === 0) return false;
+          var exList = String(st.excludeAccText || '').split(',').map(function (x) { return x.trim(); }).filter(function (x) { return !!x; });
+          for (var e = 0; e < exList.length; e++) { if (String(r.kode).indexOf(exList[e]) === 0) return false; }
           return true;
         });
       }
@@ -100,7 +102,7 @@
         '<button type="button" class="btn btn-secondary" data-act="gl-pick-acc-to"><i class="fa fa-search"></i></button>' +
         '<label class="fld"><input type="checkbox" id="gl-withdim"' + (st.withDim ? ' checked' : '') + '> With Dimension</label>' +
         '</div><div class="filter-row" style="margin-bottom:6px;padding-left:430px">' +
-        '<span class="lbl">Exclude Account</span><input class="form-control" style="width:170px">' +
+        '<label class="fld"><span class="lbl">Exclude Account</span><input class="form-control" style="width:190px" id="gl-exclude" placeholder="mis. 1101, 6501" value="' + esc(st.excludeAccText || '') + '"></label>' +
         '<label class="fld"><input type="checkbox" id="gl-nozero"' + (st.noZero ? ' checked' : '') + '> No Balance &amp; No Transaction</label></div>';
 
       var head = '<tr>' + th('Trx. Date', false) + th('Trx. Number', false) + th('Description', false, false) + th('Create By', false) +
@@ -129,6 +131,7 @@
     st.from = val('gl-from', st.from); st.to = val('gl-to', st.to);
     st.account = val('gl-acc', st.account); st.accTo = val('gl-acc-to', st.accTo);
     st.withDim = checked('gl-withdim', st.withDim); st.noZero = checked('gl-nozero', st.noZero);
+    st.excludeAccText = val('gl-exclude', st.excludeAccText || '');
     st.processed = true; st.page = 1; ERP.rerender();
   };
   ERP.actions['gl-toggle-filter'] = function () { S.gl.showFilter = !S.gl.showFilter; ERP.rerender(); };
@@ -208,6 +211,7 @@
           if (st.accTo && r.kode > st.accTo) return false;
           if (!st.headerAccount && r.nama === r.nama.toUpperCase() && r.nama.length < 40 && !/[0-9]/.test(r.kode) === false) return false;
           if (st.noZero && r.awal === 0 && r.debet === 0 && r.kredit === 0 && r.akhir === 0) return false;
+          if (st.excludeAcc && Math.abs(Number(r.akhir) || 0) < 0.005) return false;
           return true;
         });
       }
