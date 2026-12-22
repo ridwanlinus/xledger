@@ -157,9 +157,11 @@
     var glIdx = parseInt(el.getAttribute('data-key'), 10);
     var row = D.gl[glIdx];
     if (!row) return;
+    var dm = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(row.tgl || ''));
+    var iso = dm ? dm[3] + '-' + dm[2] + '-' + dm[1] : '';
     var html = '<div class="form-grid">' +
       '<label>Trx. Date</label><div>' + esc(row.tgl) + '</div>' +
-      '<label>Trx. Number</label><div><b>' + esc(row.jv) + '</b></div>' +
+      '<label>Trx. Number</label><div><a href="javascript:void(0)" class="jv-link" data-act="gl-detail-preview" data-jv="' + esc(row.jv) + '" data-date="' + esc(iso) + '" title="Preview JV as PDF">' + esc(row.jv) + '</a></div>' +
       '<label>Account</label><div>' + esc(row.kode + ' | ' + row.nama) + '</div>' +
       '<label>Description</label><div>' + esc(row.uraian) + '</div>' +
       '<label>Reference</label><div>' + esc(row.reff) + '</div>' +
@@ -175,6 +177,9 @@
     ERP.openModal('General Ledger Detail - ' + esc(row.jv), html,
       btn('btn-light', 'fa-times', 'Close', 'modal-cancel') +
       (hasBook ? btn('btn-primary', 'fa-book', 'Open in Jurnal Efective', 'gl-open-journal', 'data-jv="' + esc(row.jv) + '" data-gl="' + glIdx + '"') : ''));
+  };
+  ERP.actions['gl-detail-preview'] = function (el) {
+    ERP.openJvPreview(el.getAttribute('data-jv') || '', el.getAttribute('data-date') || '');
   };
   ERP.actions['gl-open-journal'] = function (el) {
     var jv = el.getAttribute('data-jv') || '';
