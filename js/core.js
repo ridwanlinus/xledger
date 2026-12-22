@@ -461,6 +461,11 @@
     ]},
   ];
 
+  var DASHBOARD_GROUP = { title: 'Dashboard', icon: 'fa-dashboard', items: [
+    ['bi', 'Report Summary']
+  ] };
+  function modulesList() { return [DASHBOARD_GROUP].concat(GROUPS, [SETTINGS_GROUP]); }
+
   var SETTINGS_GROUP = { title: 'Settings', icon: 'fa-cogs', items: [
     ['bs-layout-lines', 'Layout Balance Sheet'],
     ['fp-layout-lines', 'Layout Financial Position'],
@@ -480,7 +485,7 @@
   };
 
   function findItem(key) {
-    var all = GROUPS.concat([SETTINGS_GROUP]);
+    var all = modulesList();
     for (var gi = 0; gi < all.length; gi++) {
       for (var ii = 0; ii < all[gi].items.length; ii++) {
         if (all[gi].items[ii][0] === key) return { group: all[gi], item: all[gi].items[ii] };
@@ -495,7 +500,7 @@
 
   function sidebar() {
     var cur = ERP.current;
-    var mods = GROUPS.concat([SETTINGS_GROUP]);
+    var mods = modulesList();
     var tiles = '<a class="sb-mod' + (cur === 'home' ? ' active' : '') + '" href="#/accounting/home"><span class="sb-mod-ico"><i class="fa fa-home"></i></span><span class="sb-mod-name">Home</span></a>' +
       mods.map(function (g, i) {
         var active = cur === 'group-' + i || cur === 'settings-home' && g === SETTINGS_GROUP || g.items.some(function (it) { return it[0] === cur; });
@@ -515,9 +520,10 @@
     var found = findItem(cur);
     var title = 'Accounting', crumb = 'Accounting';
     if (cur === 'home') { title = 'Accounting Home'; crumb = 'Accounting'; }
+    else if (cur === 'bi') { title = 'Dashboard'; crumb = 'Accounting / Dashboard'; }
     else if (cur === 'settings-home') { title = 'Settings'; crumb = 'Settings'; }
     else if (cur.indexOf('group-') === 0) {
-      var grp = (GROUPS.concat([SETTINGS_GROUP]))[parseInt(cur.slice(6), 10)];
+      var grp = modulesList()[parseInt(cur.slice(6), 10)];
       if (grp) { title = grp.title; crumb = 'Accounting / ' + grp.title; }
     }
     else if (found) { title = found.item[1]; crumb = 'Accounting / ' + found.group.title + ' / ' + found.item[1]; }
@@ -737,7 +743,7 @@
     'financial-position-12months': 'fa-calendar', 'financial-position': 'fa-file-text', 'income-statement': 'fa-line-chart',
     'pnl-dimension': 'fa-th', 'pnl-dimension-all': 'fa-star', 'pnl-dimension-analysis': 'fa-bar-chart',
     'cashflow-indirect': 'fa-money', 'dim-detailtrx': 'fa-list',
-    'dashboard': 'fa-dashboard', 'cash-bank': 'fa-university', 'ar-ap': 'fa-clock-o', 'fixed-assets': 'fa-building',
+    'bi': 'fa-dashboard', 'dashboard': 'fa-dashboard', 'cash-bank': 'fa-university', 'ar-ap': 'fa-clock-o', 'fixed-assets': 'fa-building',
     'tax': 'fa-percent', 'budget': 'fa-pie-chart',
     'company-profile': 'fa-building-o', 'coa': 'fa-sitemap', 'dimval': 'fa-tags', 'group-account': 'fa-object-group',
     'dimsetup': 'fa-sliders', 'accrued-template': 'fa-file-text-o', 'project': 'fa-briefcase', 'project-job-type': 'fa-wrench',
@@ -754,7 +760,7 @@
   }
 
   function homePage() {
-    var mods = GROUPS.concat([SETTINGS_GROUP]);
+    var mods = modulesList();
     var tiles = mods.map(function (g, i) {
       return '<a class="home-mod" href="#/accounting/group/' + i + '"><span class="home-mod-ico"><i class="fa ' + g.icon + '"></i></span><span class="home-mod-name">' + esc(g.title) + '</span></a>';
     }).join('');
@@ -802,7 +808,8 @@
     var grpMatch = raw.match(/^accounting\/group\/(\d+)$/);
     if (grpMatch) {
       var grpIdx = parseInt(grpMatch[1], 10);
-      var grpDef = GROUPS.concat([SETTINGS_GROUP])[grpIdx];
+      if (grpIdx === 0) { location.hash = '#/accounting/bi'; return; }
+      var grpDef = modulesList()[grpIdx];
       if (!grpDef) { location.hash = '#/accounting/home'; return; }
       ERP.current = 'group-' + grpIdx;
       app.innerHTML = shell(groupMenuBody(grpDef));
