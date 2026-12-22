@@ -987,13 +987,30 @@ table.grid td.tebal { font-weight: 700; }
 .chart-dot { display: inline-block; width: 10px; height: 10px; border-radius: 4px; vertical-align: middle; margin: 0 2px 0 8px; }
 .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
 
+@page { size: A4; margin: 10mm; }
 @media print {
-  .sidebar, .sidebar-scrim, .topbar, .app-header, .card-actions, .table-footer, .filter-row, .filter-toggle, .no-print { display: none !important; }
-  body { background: #fff; }
+  .sidebar, .sidebar-rail, .sidebar-scrim, .topbar, .app-header, .card-actions, .table-footer, .filter-row, .filter-toggle, .no-print { display: none !important; }
+  html, body { background: #fff; font-size: 10px; }
   .app-main { margin-left: 0; }
   .page-wrap { padding: 0; margin-top: 0; }
-  .card { border: 0; }
-  .table-wrap { border-radius: 0; }
+  .card { border: 0; margin-bottom: 8px; }
+  .card-header { padding: 6px 0; min-height: 0; }
+  .card-body { padding: 6px 0; }
+  .card-title { font-size: 14px; }
+  .table-wrap { border-radius: 0; overflow: visible; }
+  table.grid { font-size: 8.5px; }
+  table.grid th, table.grid td { padding: 3px 5px; }
+  .kpi-grid { gap: 6px; margin-bottom: 8px; }
+  .kpi-card { padding: 6px 8px; }
+  .kpi-val { font-size: 12px; }
+  .bi-row, .two-col { gap: 8px; margin-bottom: 8px; }
+  .bi-tile { padding: 8px 10px; }
+  tr, .bi-tile, .card, .kpi-card { break-inside: avoid; page-break-inside: avoid; }
+  thead { display: table-header-group; }
+  .chart { height: 110px; }
+  .chart-bars { height: 80px; }
+  a { color: inherit; text-decoration: none; }
+  h1, h2, h3, .section-title { break-after: avoid; page-break-after: avoid; }
 }
 @media (max-width: 1100px) {
   .topbar { padding: 0 20px; }

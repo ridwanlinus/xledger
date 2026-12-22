@@ -432,7 +432,7 @@
     ERP.exportXlsx('journal_import_template.xlsx', 'Jurnal', BOOK_IMPORT_HEADER, [
       ['JV/2602-0001', '2026-02-01', '110101', coaNama('110101'), 'Contoh jurnal debit', 'REF-001', 100000, 0, 'JV', 'RDM', '', '0001'],
       ['JV/2602-0001', '2026-02-01', '110102', coaNama('110102'), 'Contoh jurnal kredit', 'REF-001', 0, 100000, 'JV', 'RDM', '', '0001']
-    ]);
+    ], { plain: true });
     ERP.rerender();
   };
   function coaNama(code) {

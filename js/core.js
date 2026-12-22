@@ -203,25 +203,100 @@
     while (i > 0) { var m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); }
     return s;
   }
-  ERP.exportXlsx = function (filename, sheetName, header, rows) {
-    function cellXml(r, c, v) {
+  var XLSX_STYLES = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+    '<numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.00"/></numFmts>' +
+    '<fonts count="5">' +
+    '<font><sz val="10"/><color rgb="FF33332E"/><name val="Calibri"/></font>' +
+    '<font><b/><sz val="10"/><color rgb="FF000000"/><name val="Calibri"/></font>' +
+    '<font><b/><sz val="20"/><color rgb="FFE60023"/><name val="Calibri"/></font>' +
+    '<font><i/><sz val="10"/><color rgb="FF62625B"/><name val="Calibri"/></font>' +
+    '<font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>' +
+    '</fonts>' +
+    '<fills count="4">' +
+    '<fill><patternFill patternType="none"/></fill>' +
+    '<fill><patternFill patternType="gray125"/></fill>' +
+    '<fill><patternFill patternType="solid"><fgColor rgb="FFE60023"/><bgColor indexed="64"/></patternFill></fill>' +
+    '<fill><patternFill patternType="solid"><fgColor rgb="FFF6F6F3"/><bgColor indexed="64"/></patternFill></fill>' +
+    '</fills>' +
+    '<borders count="2">' +
+    '<border><left/><right/><top/><bottom/><diagonal/></border>' +
+    '<border><left/><right/><top/><bottom style="thin"><color rgb="FFE5E5E0"/></bottom><diagonal/></border>' +
+    '</borders>' +
+    '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+    '<cellXfs count="8">' +
+    '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+    '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
+    '<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
+    '<xf numFmtId="0" fontId="4" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>' +
+    '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/>' +
+    '<xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/>' +
+    '<xf numFmtId="0" fontId="1" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/>' +
+    '<xf numFmtId="164" fontId="1" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/>' +
+    '</cellXfs>' +
+    '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
+    '</styleSheet>';
+
+  ERP.exportXlsx = function (filename, sheetName, header, rows, opts) {
+    opts = opts || {};
+    var branded = !opts.plain;
+    var headRowNo = branded ? 4 : 1;
+    function cellXml(r, c, v, sIdx) {
       var ref = colName(c) + r;
-      if (typeof v === 'number' && isFinite(v)) return '<c r="' + ref + '"><v>' + v + '</v></c>';
+      if (typeof v === 'number' && isFinite(v)) return '<c r="' + ref + '"' + (sIdx ? ' s="' + sIdx + '"' : '') + '><v>' + v + '</v></c>';
       var s = String(v == null ? '' : v);
-      return '<c r="' + ref + '" t="inlineStr"><is><t xml:space="preserve">' + xmlEsc(s) + '</t></is></c>';
+      return '<c r="' + ref + '"' + (sIdx ? ' s="' + sIdx + '"' : '') + ' t="inlineStr"><is><t xml:space="preserve">' + xmlEsc(s) + '</t></is></c>';
     }
-    var all = [header].concat(rows);
-    var sheetRows = all.map(function (row, ri) {
-      return '<row r="' + (ri + 1) + '">' + row.map(function (v, ci) { return cellXml(ri + 1, ci, v); }).join('') + '</row>';
-    }).join('');
+    var sheetRows = [];
+    if (branded) {
+      var today = new Date();
+      var dateStr = String(today.getDate()).padStart(2, '0') + '/' + String(today.getMonth() + 1).padStart(2, '0') + '/' + today.getFullYear();
+      var sub = (D.company && D.company.company ? D.company.company + '  ·  ' : '') + (sheetName || 'Report') + '  ·  ' + dateStr;
+      sheetRows.push('<row r="1" ht="28" customHeight="1">' + cellXml(1, 0, 'Finara', 1) + '</row>');
+      sheetRows.push('<row r="2">' + cellXml(2, 0, sub, 2) + '</row>');
+    }
+    sheetRows.push('<row r="' + headRowNo + '" ht="20" customHeight="1">' + header.map(function (v, ci) { return cellXml(headRowNo, ci, v, 3); }).join('') + '</row>');
+    rows.forEach(function (row, ri) {
+      var r = headRowNo + 1 + ri;
+      var isTotal = /^(total|grand total|jumlah|sub\s*total|subtotal)/i.test(String(row[0] == null ? '' : row[0]).trim());
+      sheetRows.push('<row r="' + r + '">' + row.map(function (v, ci) {
+        var num = typeof v === 'number' && isFinite(v);
+        var sIdx = isTotal ? (num ? 7 : 6) : (num ? 5 : 4);
+        return cellXml(r, ci, v, sIdx);
+      }).join('') + '</row>');
+    });
+    // Auto column widths (capped so the sheet fits A4).
+    var colCount = header.length;
+    rows.forEach(function (row) { if (row.length > colCount) colCount = row.length; });
+    var widths = [];
+    for (var ci2 = 0; ci2 < colCount; ci2++) {
+      var len = String(header[ci2] == null ? '' : header[ci2]).length;
+      rows.forEach(function (row) {
+        var v = row[ci2];
+        var s = typeof v === 'number' && isFinite(v) ? v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : String(v == null ? '' : v);
+        if (s.length > len) len = s.length;
+      });
+      widths.push(Math.max(10, Math.min(52, len + 2)));
+    }
+    var colsXml = '<cols>' + widths.map(function (w, i) {
+      return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>';
+    }).join('') + '</cols>';
+    var landscape = colCount > 6 || widths.reduce(function (a, b) { return a + b; }, 0) > 90;
     var xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
-      '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>' + sheetRows + '</sheetData></worksheet>';
+      '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+      '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' +
+      '<sheetViews><sheetView workbookViewId="0"><pane ySplit="' + headRowNo + '" topLeftCell="A' + (headRowNo + 1) + '" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
+      colsXml + '<sheetData>' + sheetRows.join('') + '</sheetData>' +
+      '<pageMargins left="0.3" right="0.3" top="0.4" bottom="0.4" header="0.2" footer="0.2"/>' +
+      '<pageSetup paperSize="9" orientation="' + (landscape ? 'landscape' : 'portrait') + '" fitToWidth="1" fitToHeight="0"/>' +
+      '</worksheet>';
     var sname = (String(sheetName || 'Sheet1').replace(/[\\\/\?\*\[\]:]/g, ' ').slice(0, 31)) || 'Sheet1';
     var files = [
-      { name: '[Content_Types].xml', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>' },
+      { name: '[Content_Types].xml', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>' },
       { name: '_rels/.rels', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>' },
       { name: 'xl/workbook.xml', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="' + xmlEsc(sname) + '" sheetId="1" r:id="rId1"/></sheets></workbook>' },
-      { name: 'xl/_rels/workbook.xml.rels', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>' },
+      { name: 'xl/_rels/workbook.xml.rels', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>' },
+      { name: 'xl/styles.xml', data: XLSX_STYLES },
       { name: 'xl/worksheets/sheet1.xml', data: xml }
     ];
     var a = document.createElement('a');
