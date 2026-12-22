@@ -495,20 +495,15 @@
 
   function sidebar() {
     var cur = ERP.current;
+    var mods = GROUPS.concat([SETTINGS_GROUP]);
+    var tiles = '<a class="sb-mod' + (cur === 'home' ? ' active' : '') + '" href="#/accounting/home"><span class="sb-mod-ico"><i class="fa fa-home"></i></span><span class="sb-mod-name">Home</span></a>' +
+      mods.map(function (g, i) {
+        var active = cur === 'group-' + i || cur === 'settings-home' && g === SETTINGS_GROUP || g.items.some(function (it) { return it[0] === cur; });
+        return '<a class="sb-mod' + (active ? ' active' : '') + '" href="#/accounting/group/' + i + '"><span class="sb-mod-ico"><i class="fa ' + g.icon + '"></i></span><span class="sb-mod-name">' + esc(g.title) + '</span></a>';
+      }).join('');
     return '<aside class="sidebar" id="app-sidebar">' +
       '<a href="#/accounting/home" class="sidebar-brand"><img src="assets/finara-horizontal.svg" height="34" alt="Finara"></a>' +
-      '<nav class="sidebar-nav">' +
-      '<a class="sb-link' + (cur === 'home' ? ' active' : '') + '" href="#/accounting/home"><i class="fa fa-home"></i> Accounting Home</a>' +
-      GROUPS.map(function (g) {
-        var hasActive = g.items.some(function (it) { return it[0] === cur; });
-        return '<details class="sb-group"' + (hasActive ? ' open' : '') + '>' +
-          '<summary><i class="fa ' + g.icon + '"></i><span>' + g.title + '</span><i class="fa fa-angle-down sb-caret"></i></summary>' +
-          '<ul>' + g.items.map(function (it) {
-            return '<li><a class="sb-item' + (it[0] === cur ? ' active' : '') + '" href="#/accounting/' + it[0] + '">' + esc(it[1]) + '</a></li>';
-          }).join('') + '</ul></details>';
-      }).join('') +
-      '<a class="sb-link' + (cur === 'settings-home' ? ' active' : '') + '" href="#/accounting/settings-home"><i class="fa fa-cogs"></i> Settings</a>' +
-      '</nav>' +
+      '<nav class="sidebar-nav"><div class="sb-mods">' + tiles + '</div></nav>' +
       '<div class="sidebar-foot">' +
       '<div class="sb-user"><span class="avatar"><i class="fa fa-user"></i></span><span><strong>' + esc(D.user.full_name || D.user.username) + '</strong><small>' + esc(D.user.jabatan || D.user.role || '') + '</small></span></div>' +
       '<button type="button" class="sb-signout" data-act="sign-out"><i class="fa fa-sign-out"></i> Sign Out</button>' +

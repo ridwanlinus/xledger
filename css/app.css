@@ -91,6 +91,39 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .sb-link.active { background: var(--ink); color: #fff; }
 .sb-link.active i { color: #fff; }
 
+.sb-mods {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 4px 0;
+}
+.sb-mod {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 12px 6px 10px;
+  background: var(--canvas);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--r-md);
+  color: var(--ink);
+}
+.sb-mod:hover { background: var(--surface-card); border-color: var(--border); text-decoration: none; }
+.sb-mod-ico {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-full);
+  background: var(--surface-card);
+  color: var(--primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+}
+.sb-mod-name { font-size: 11.5px; font-weight: 700; text-align: center; line-height: 1.2; }
+.sb-mod.active { background: var(--ink); border-color: var(--ink); color: #fff; }
+.sb-mod.active .sb-mod-ico { background: var(--canvas); }
+
 .sb-group { margin-top: 6px; }
 .sb-group > summary {
   list-style: none;
