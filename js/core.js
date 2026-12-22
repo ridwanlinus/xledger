@@ -541,7 +541,7 @@
   }
 
   function shell(content) {
-    return '<div class="app-shell" id="app-shell">' + sidebar() +
+    return '<div class="app-shell" id="app-shell"><button type="button" class="sidebar-rail" tabindex="-1" aria-label="Open menu"></button>' + sidebar() +
       '<div class="sidebar-scrim" data-act="close-sidebar"></div>' +
       '<div class="app-main">' + topbar() + '<div class="page-wrap">' + content + '</div></div></div>';
   }
