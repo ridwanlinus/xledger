@@ -730,12 +730,27 @@
     });
   }
 
+  var ICONS = {
+    'jurnal': 'fa-link', 'book': 'fa-book', 'jurnal-form': 'fa-pencil-square-o', 'book-in-problem': 'fa-exclamation-triangle',
+    'closing-periode': 'fa-lock', 'pip': 'fa-cubes', 'pip-reclass': 'fa-exchange',
+    'general-ledger': 'fa-book', 'trial-balance': 'fa-balance-scale', 'balance-sheet': 'fa-file-text-o',
+    'financial-position-12months': 'fa-calendar', 'financial-position': 'fa-file-text', 'income-statement': 'fa-line-chart',
+    'pnl-dimension': 'fa-th', 'pnl-dimension-all': 'fa-star', 'pnl-dimension-analysis': 'fa-bar-chart',
+    'cashflow-indirect': 'fa-money', 'dim-detailtrx': 'fa-list',
+    'dashboard': 'fa-dashboard', 'cash-bank': 'fa-university', 'ar-ap': 'fa-clock-o', 'fixed-assets': 'fa-building',
+    'tax': 'fa-percent', 'budget': 'fa-pie-chart',
+    'company-profile': 'fa-building-o', 'coa': 'fa-sitemap', 'dimval': 'fa-tags', 'group-account': 'fa-object-group',
+    'dimsetup': 'fa-sliders', 'accrued-template': 'fa-file-text-o', 'project': 'fa-briefcase', 'project-job-type': 'fa-wrench',
+    'bs-layout-lines': 'fa-th-list', 'fp-layout-lines': 'fa-th-list', 'is-layout-lines': 'fa-th-list',
+    'cashflow-indirect-layout': 'fa-th-list', 'set-periode': 'fa-calendar-check-o', 'users': 'fa-users', 'backup': 'fa-database'
+  };
+
   function groupMenuBody(g) {
-    return '<div class="menu-columns">' +
-      '<div class="menu-group"><h5><span class="menu-group-ico"><i class="fa ' + g.icon + '"></i></span> ' + g.title + '</h5><ul>' +
+    return '<div class="menu-items">' +
       g.items.map(function (it) {
-        return '<li><a href="#/accounting/' + it[0] + '" data-act="close-menus"><i class="fa fa-angle-right"></i> ' + esc(it[1]) + '</a></li>';
-      }).join('') + '</ul></div></div>';
+        var ico = ICONS[it[0]] || g.icon;
+        return '<a class="menu-item" href="#/accounting/' + it[0] + '" data-act="close-menus"><span class="menu-item-ico"><i class="fa ' + ico + '"></i></span><span class="menu-item-name">' + esc(it[1]) + '</span><i class="fa fa-angle-right menu-item-arrow"></i></a>';
+      }).join('') + '</div>';
   }
 
   function homePage() {
