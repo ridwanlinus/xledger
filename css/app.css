@@ -260,6 +260,18 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   font-size: 15px;
   cursor: pointer;
 }
+.topbar-brand {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.6px;
+  color: var(--primary);
+  line-height: 1;
+}
+.topbar-brand:hover { text-decoration: none; color: var(--primary-dark); }
 .topbar-title { min-width: 0; flex: 1; }
 .topbar-crumb { display: block; font-size: 11.5px; font-weight: 500; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .topbar-title h1 { margin: 1px 0 0; font-size: 19px; font-weight: 700; letter-spacing: -0.2px; line-height: 1.25; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -997,6 +1009,8 @@ table.grid td.tebal { font-weight: 700; }
   .app-main { margin-left: 0; }
   .topbar { padding: 0 14px; gap: 10px; }
   .topbar-burger { display: inline-flex; align-items: center; justify-content: center; }
+  .topbar-brand { font-size: 19px; position: static; transform: none; margin-left: auto; }
+  .topbar-right { margin-left: 0; }
   .user-chip-name { display: none; }
   .page-wrap { padding: 18px 14px 36px; }
   .modules-wrap { padding: 84px 16px 36px; }

@@ -531,6 +531,7 @@
       '<button type="button" class="topbar-burger" data-act="toggle-sidebar" aria-label="Menu"><i class="fa fa-bars"></i></button>' +
       '<div class="topbar-title"><span class="topbar-crumb">' + esc(crumb) + '</span>' +
       '<h1>' + esc(title) + '</h1></div>' +
+      '<a class="topbar-brand" href="#/accounting/home">Finara</a>' +
       '<div class="topbar-right">' +
       '<span class="company-name">' + esc(D.company.company) + '</span>' +
       (ERP.role === 'viewer' ? '<span class="role-badge">Viewer · Read-only</span>' : '') +
