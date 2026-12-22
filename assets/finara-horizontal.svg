@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 196 48" width="196" height="48">
+  <circle cx="24" cy="24" r="24" fill="#e60023"/>
+  <path d="M17 12h15.75a1.5 1.5 0 0 1 1.5 1.5v2.25a1.5 1.5 0 0 1-1.5 1.5H22.25v4.5h9a1.5 1.5 0 0 1 1.5 1.5v2.25a1.5 1.5 0 0 1-1.5 1.5h-9V36a1.5 1.5 0 0 1-1.5 1.5h-2.25A1.5 1.5 0 0 1 17 36V13.5A1.5 1.5 0 0 1 17 12z" fill="#ffffff"/>
+  <text x="60" y="34" font-family="'Pin Sans','Inter',-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="31" font-weight="700" letter-spacing="-1.2" fill="#e60023">Finara</text>
+</svg>

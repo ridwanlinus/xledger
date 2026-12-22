@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 360" width="360" height="360">
+  <circle cx="180" cy="126" r="72" fill="#ffffff"/>
+  <path d="M160 86h48a4 4 0 0 1 4 4v7a4 4 0 0 1-4 4h-34v14h28a4 4 0 0 1 4 4v7a4 4 0 0 1-4 4h-28v30a4 4 0 0 1-4 4h-8a4 4 0 0 1-4-4V90a4 4 0 0 1 0-4z" fill="#e60023"/>
+  <text x="180" y="268" text-anchor="middle" font-family="'Pin Sans','Inter',-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="64" font-weight="700" letter-spacing="-2" fill="#ffffff">Finara</text>
+  <text x="180" y="300" text-anchor="middle" font-family="'Pin Sans','Inter',-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="15" font-weight="500" letter-spacing="4" fill="rgba(255,255,255,0.7)">ACCOUNTING</text>
+</svg>
