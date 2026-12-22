@@ -521,6 +521,10 @@
     var title = 'Accounting', crumb = 'Accounting';
     if (cur === 'home') { title = 'Accounting Home'; crumb = 'Accounting'; }
     else if (cur === 'settings-home') { title = 'Settings'; crumb = 'Settings'; }
+    else if (cur.indexOf('group-') === 0) {
+      var grp = (GROUPS.concat([SETTINGS_GROUP]))[parseInt(cur.slice(6), 10)];
+      if (grp) { title = grp.title; crumb = 'Accounting / ' + grp.title; }
+    }
     else if (found) { title = found.item[1]; crumb = 'Accounting / ' + found.group.title + ' / ' + found.item[1]; }
     return '<header class="topbar">' +
       '<button type="button" class="topbar-burger" data-act="toggle-sidebar" aria-label="Menu"><i class="fa fa-bars"></i></button>' +
@@ -731,19 +735,26 @@
     });
   }
 
-  function homePage() {
-    var body = '<div class="home-logo"><img src="assets/finara-stacked.svg" alt="Finara"></div>';
-    return shell(body);
-  }
-
-  function settingsHomePage() {
-    var g = SETTINGS_GROUP;
-    var body = '<div class="menu-columns">' +
+  function groupMenuBody(g) {
+    return '<div class="menu-columns">' +
       '<div class="menu-group"><h5><span class="menu-group-ico"><i class="fa ' + g.icon + '"></i></span> ' + g.title + '</h5><ul>' +
       g.items.map(function (it) {
         return '<li><a href="#/accounting/' + it[0] + '" data-act="close-menus"><i class="fa fa-angle-right"></i> ' + esc(it[1]) + '</a></li>';
       }).join('') + '</ul></div></div>';
+  }
+
+  function homePage() {
+    var mods = GROUPS.concat([SETTINGS_GROUP]);
+    var tiles = mods.map(function (g, i) {
+      return '<a class="home-mod" href="#/accounting/group/' + i + '"><span class="home-mod-ico"><i class="fa ' + g.icon + '"></i></span><span class="home-mod-name">' + esc(g.title) + '</span></a>';
+    }).join('');
+    var body = '<div class="home-logo"><img src="assets/finara-stacked.svg" alt="Finara"></div>' +
+      '<div class="home-mods">' + tiles + '</div>';
     return shell(body);
+  }
+
+  function settingsHomePage() {
+    return shell(groupMenuBody(SETTINGS_GROUP));
   }
 
   ERP.renderAccounting = function (content) {
@@ -776,6 +787,15 @@
     if (raw === 'accounting/settings-home') {
       ERP.current = 'settings-home';
       app.innerHTML = settingsHomePage();
+      return;
+    }
+    var grpMatch = raw.match(/^accounting\/group\/(\d+)$/);
+    if (grpMatch) {
+      var grpIdx = parseInt(grpMatch[1], 10);
+      var grpDef = GROUPS.concat([SETTINGS_GROUP])[grpIdx];
+      if (!grpDef) { location.hash = '#/accounting/home'; return; }
+      ERP.current = 'group-' + grpIdx;
+      app.innerHTML = shell(groupMenuBody(grpDef));
       return;
     }
     if (raw.indexOf('accounting/') === 0) {

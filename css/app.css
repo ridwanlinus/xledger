@@ -577,12 +577,47 @@ table.grid td.tebal { font-weight: 700; }
 
 /* ---------- Accounting home ---------- */
 .home-logo {
-  min-height: calc(100vh - var(--topbar-h) - 80px);
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 12vh 0 0;
 }
-.home-logo img { height: 220px; width: auto; max-width: 100%; display: block; }
+.home-logo img { height: 190px; width: auto; max-width: 100%; display: block; }
+.home-mods {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 28px 0 40px;
+}
+.home-mod {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 120px;
+  padding: 16px 10px 14px;
+  background: var(--canvas);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--r-md);
+  color: var(--ink);
+  transition: background .12s ease, border-color .12s ease;
+}
+.home-mod:hover { background: var(--surface-card); border-color: var(--border); text-decoration: none; }
+.home-mod-ico {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--r-full);
+  background: var(--surface-card);
+  color: var(--primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+}
+.home-mod:hover .home-mod-ico { background: var(--canvas); }
+.home-mod-name { font-size: 12.5px; font-weight: 700; text-align: center; line-height: 1.25; }
 
 /* ---------- Accounting home menu ---------- */
 .menu-columns {
