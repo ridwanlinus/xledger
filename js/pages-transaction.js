@@ -79,6 +79,7 @@
     }
     return rows;
   }
+  ERP.bookRows = bookRows;
   function bookTh(label, key, right) {
     var icon = S.book.sort === key ? (S.book.sortDir === 'asc' ? 'fa-sort-asc' : 'fa-sort-desc') : 'fa-sort';
     return '<th class="sortable' + (right ? ' right' : '') + '" data-act="book-sort" data-key="' + key + '">' + esc(label) + ' <span class="sort"><i class="fa ' + icon + '"></i></span></th>';
@@ -172,7 +173,8 @@
           var idx = r._idx;
           var selected = st.selected === idx;
           var expanded = st.expanded === idx;
-          bodyRows += '<tr data-act="book-select" data-key="' + idx + '" style="cursor:pointer' + (selected ? ';outline:1px solid #3daee9' : '') + '">' +
+          var focused = st.focusIdx === idx;
+          bodyRows += '<tr data-act="book-select" data-key="' + idx + '" class="' + (focused ? 'row-focus' : '') + '" style="cursor:pointer' + (selected ? ';outline:1px solid #3daee9' : '') + '">' +
             '<td class="center"><button type="button" class="btn btn-sm btn-outline" data-act="book-expand" data-key="' + idx + '" style="padding:1px 7px"><i class="fa fa-caret-' + (expanded ? 'down' : 'right') + '"></i></button></td>' +
             '<td>' + esc(r.nomor) + '</td><td>' + ERP.fmtDateLong(r.tanggal) + '</td>' +
             '<td>' + esc(r.kodeacc) + ' | ' + esc(r.namaacc) + '</td>' +
@@ -200,6 +202,14 @@
         var v = parseInt(this.value, 10);
         if (v > 0) { S.book.limit = v; S.book.page = 1; ERP.rerender(); }
       });
+      if (S.book.focusIdx != null) {
+        var tr = document.querySelector('table.grid tbody tr[data-key="' + S.book.focusIdx + '"]');
+        if (tr) {
+          tr.scrollIntoView({ block: 'center' });
+          tr.setAttribute('tabindex', '-1');
+          try { tr.focus({ preventScroll: true }); } catch (e) {}
+        }
+      }
     }
   };
 

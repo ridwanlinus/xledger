@@ -133,7 +133,8 @@
   };
   ERP.actions['gl-toggle-filter'] = function () { S.gl.showFilter = !S.gl.showFilter; ERP.rerender(); };
   ERP.actions['gl-row'] = function (el) {
-    var row = D.gl[parseInt(el.getAttribute('data-key'), 10)];
+    var glIdx = parseInt(el.getAttribute('data-key'), 10);
+    var row = D.gl[glIdx];
     if (!row) return;
     var html = '<div class="form-grid">' +
       '<label>Trx. Date</label><div>' + esc(row.tgl) + '</div>' +
@@ -150,12 +151,32 @@
       '<label>Departement</label><div>' + esc(row.dept) + (row.deptname ? ' - ' + esc(row.deptname) : '') + '</div>' +
       '</div>';
     ERP.openModal('General Ledger Detail - ' + esc(row.jv), html,
-      btn('btn-light', 'fa-times', 'Close', 'modal-cancel') + btn('btn-primary', 'fa-book', 'Open in Jurnal Efective', 'gl-open-journal', 'data-jv="' + esc(row.jv) + '"'));
+      btn('btn-light', 'fa-times', 'Close', 'modal-cancel') +
+      (row.jv ? btn('btn-primary', 'fa-book', 'Open in Jurnal Efective', 'gl-open-journal', 'data-jv="' + esc(row.jv) + '" data-gl="' + glIdx + '"') : ''));
   };
   ERP.actions['gl-open-journal'] = function (el) {
     var jv = el.getAttribute('data-jv') || '';
+    var row = D.gl[parseInt(el.getAttribute('data-gl'), 10)] || {};
     ERP.closeModal();
-    S.book.q = jv; S.book.from = ''; S.book.to = ''; S.book.filterOpen = true; S.book.page = 1;
+    var st = S.book;
+    st.desc = ''; st.nomor = jv; st.group = '-- All Source -'; st.dim = 'Departement'; st.dimval = '';
+    st.from = ''; st.to = ''; st.reff = '';
+    st.accFrom = row.kode || ''; st.accTo = row.kode || '';
+    st.sort = null; st.sortDir = 'asc'; st.expanded = null; st.selected = null; st.focusIdx = null;
+    st.filterOpen = true; st.page = 1;
+    var rows = ERP.bookRows ? ERP.bookRows() : [];
+    var hit = null;
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      if (r.nomor === jv && r.kodeacc === row.kode &&
+        Math.abs((Number(r.debit) || 0) - (Number(row.debit) || 0)) < 0.005 &&
+        Math.abs((Number(r.credit) || 0) - (Number(row.credit) || 0)) < 0.005) { hit = r; break; }
+    }
+    if (hit) {
+      st.selected = hit._idx;
+      st.focusIdx = hit._idx;
+      st.page = Math.floor(rows.indexOf(hit) / st.limit) + 1;
+    }
     location.hash = '#/accounting/book';
   };
   ERP.actions['gl-export'] = function () {

@@ -306,6 +306,8 @@ table.grid td {
 table.grid tbody tr:nth-child(odd) { background: #f7f7f7; }
 table.grid tbody tr:nth-child(even) { background: #fff; }
 table.grid tbody tr:hover { background: #eef5fb; }
+table.grid tbody tr.row-focus td { background: #fff3cd !important; }
+table.grid tbody tr.row-focus { outline: 2px solid #f0ad4e; outline-offset: -1px; }
 table.grid tbody tr.clickable-row { cursor: pointer; }
 table.grid tbody tr.clickable-row:hover td { background: #dcecf9 !important; }
 table.grid tbody tr.clickable-row td[data-act="gl-row"]:hover { text-decoration: underline; }
