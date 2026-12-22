@@ -235,7 +235,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 .sidebar-scrim { display: none; }
 
-.app-main { margin-left: var(--sidebar-w); min-width: 0; min-height: 100vh; display: flex; flex-direction: column; }
+.app-main { margin-left: 0; width: 100%; min-width: 0; min-height: 100vh; display: flex; flex-direction: column; }
 
 .topbar {
   position: sticky;
