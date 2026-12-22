@@ -499,7 +499,7 @@
       '<a href="#/accounting/home" class="sidebar-brand"><img src="assets/finara-horizontal.svg" height="34" alt="Finara"></a>' +
       '<nav class="sidebar-nav">' +
       '<a class="sb-link' + (cur === 'home' ? ' active' : '') + '" href="#/accounting/home"><i class="fa fa-home"></i> Accounting Home</a>' +
-      '<a class="sb-link" href="#/modules"><i class="fa fa-th-large"></i> All Modules</a>' +
+      '<a class="sb-link' + (cur === 'settings-home' ? ' active' : '') + '" href="#/accounting/settings-home"><i class="fa fa-cogs"></i> Settings</a>' +
       GROUPS.map(function (g) {
         var hasActive = g.items.some(function (it) { return it[0] === cur; });
         return '<details class="sb-group"' + (hasActive ? ' open' : '') + '>' +
@@ -520,7 +520,7 @@
     var found = findItem(cur);
     var title = 'Accounting', crumb = 'Accounting';
     if (cur === 'home') { title = 'Accounting Home'; crumb = 'Accounting'; }
-    else if (cur === 'settings-home') { title = 'Settings'; crumb = 'Modules / Settings'; }
+    else if (cur === 'settings-home') { title = 'Settings'; crumb = 'Settings'; }
     else if (found) { title = found.item[1]; crumb = 'Accounting / ' + found.group.title + ' / ' + found.item[1]; }
     return '<header class="topbar">' +
       '<button type="button" class="topbar-burger" data-act="toggle-sidebar" aria-label="Menu"><i class="fa fa-bars"></i></button>' +
@@ -532,7 +532,6 @@
       '<div class="user-chip" data-act="toggle-user-menu">' +
       '<span class="avatar"><i class="fa fa-user"></i></span><span class="user-chip-name">' + esc(D.user.username) + '</span>' +
       '<div class="user-menu-list" id="user-menu-list">' +
-      '<button type="button" data-act="go-modules">List ERP Modules</button>' +
       '<button type="button" data-act="outside-scope" data-name="Pending Approval/Task">Pending Approval/Task</button>' +
       '<button type="button" data-act="outside-scope" data-name="Material Requisition">Material Requisition</button>' +
       '<button type="button" data-act="outside-scope" data-name="Serah Terima Dokumen">Serah Terima Dokumen</button>' +
@@ -690,23 +689,6 @@
   ERP.syncUser();
 
   // ---------------- shell ----------------
-  ERP.navbar = function () {
-    return '<header class="app-header"><nav class="navbar">' +
-      '<a href="#/modules" class="navbar-brand"><img src="assets/finara-horizontal.svg" height="34" alt="Finara ERP"></a>' +
-      '<div class="navbar-right">' +
-      '<span class="company-name">' + esc(D.company.company) + '</span>' +
-      (ERP.role === 'viewer' ? '<span class="role-badge">Viewer · Read-only</span>' : '') +
-      '<div class="user-chip" data-act="toggle-user-menu">' +
-      '<span class="avatar"><i class="fa fa-user"></i></span><span>' + esc(D.user.username) + '</span>' +
-      '<div class="user-menu-list" id="user-menu-list">' +
-      '<button type="button" data-act="go-modules">List ERP Modules</button>' +
-      '<button type="button" data-act="user-profile">User Profile</button>' +
-      '<button type="button" data-act="sign-out">Sign Out</button>' +
-      '</div></div></div>' +
-      '</nav></header>';
-  };
-
-  // ---------------- pages: login, modules, home ----------------
   function loginPage() {
     return '<div class="login-wrap"><div class="login-shell">' +
       '<section class="login-hero">' +
@@ -749,16 +731,6 @@
     });
   }
 
-  function modulesPage() {
-    var body = '<div class="modules-wrap">' +
-      '<div class="modules-head"><h1>Good day, ' + esc((D.user.full_name || D.user.username).split(' ')[0]) + '</h1><p>Choose a module to start working.</p></div>' +
-      '<div class="modules-grid">' +
-      '<a class="module-card" href="#/accounting/settings-home"><span class="module-icon"><i class="fa fa-cogs"></i></span><span><div class="module-name">Settings</div><div class="module-desc">Layouts, periode, users and backup</div></span><span class="module-go"><i class="fa fa-arrow-right"></i></span></a>' +
-      '</div>' +
-      '</div>';
-    return ERP.navbar() + body;
-  }
-
   function homePage() {
     var body = ERP.menuColumns();
     return shell(body);
@@ -796,11 +768,6 @@
       bindLogin();
       return;
     }
-    if (raw === 'modules') {
-      ERP.current = 'modules';
-      app.innerHTML = modulesPage();
-      return;
-    }
     if (raw === 'accounting' || raw === 'accounting/home') {
       ERP.current = 'home';
       app.innerHTML = homePage();
@@ -825,12 +792,11 @@
       ERP.enhanceTables();
       return;
     }
-    location.hash = '#/modules';
+    location.hash = '#/accounting/home';
   };
 
   // ---------------- global actions ----------------
   ERP.actions['close'] = function () { location.hash = '#/accounting/home'; };
-  ERP.actions['go-modules'] = function () { location.hash = '#/modules'; };
   ERP.actions['outside-scope'] = function (el) {
     ERP.toast((el.getAttribute('data-name') || 'This menu') + ' is outside the Accounting module.', 'error');
   };
