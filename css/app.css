@@ -575,6 +575,15 @@ table.grid td.tebal { font-weight: 700; }
 .todo-search input { height: 32px; width: 190px; border: 1px solid var(--stone); border-radius: var(--r-full); padding: 2px 12px; font-size: 12px; background: var(--surface-card); }
 .activity-box { min-height: 175px; }
 
+/* ---------- Accounting home ---------- */
+.home-logo {
+  min-height: calc(100vh - var(--topbar-h) - 80px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.home-logo img { height: 220px; width: auto; max-width: 100%; display: block; }
+
 /* ---------- Accounting home menu ---------- */
 .menu-columns {
   display: grid;

@@ -732,7 +732,7 @@
   }
 
   function homePage() {
-    var body = ERP.menuColumns();
+    var body = '<div class="home-logo"><img src="assets/finara-stacked.svg" alt="Finara"></div>';
     return shell(body);
   }
 
