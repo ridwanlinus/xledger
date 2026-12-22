@@ -732,7 +732,8 @@
         '<td style="min-width:68px"><input class="form-control sm" data-field="proj" value="' + esc(l.proj) + '"></td>' +
         '<td style="min-width:68px"><input class="form-control sm" data-field="budget" value="' + esc(l.budget) + '"></td>' +
         '<td style="min-width:68px"><input class="form-control sm" data-field="dept" value="' + esc(l.dept) + '"></td>' +
-        '<td class="center"><button type="button" class="btn btn-link" data-act="jf-remove-line" data-idx="' + i + '" title="Delete"><i class="fa fa-trash" style="color:#d9534f"></i></button></td>' +
+        '<td class="center" style="white-space:nowrap"><button type="button" class="btn btn-link" data-act="jf-edit-line" data-idx="' + i + '" title="Edit line"><i class="fa fa-pencil" style="color:#1d6fe0"></i></button>' +
+        '<button type="button" class="btn btn-link" data-act="jf-remove-line" data-idx="' + i + '" title="Delete"><i class="fa fa-trash" style="color:#d9534f"></i></button></td>' +
         '</tr>';
     });
     if (!st.lines.length) {
@@ -877,6 +878,39 @@
   ERP.actions['jf-remove-line'] = function (el) {
     var st = ERP.current === 'pip-reclass' ? S.pipReclassForm : S.jurnalForm;
     st.lines.splice(parseInt(el.getAttribute('data-idx'), 10), 1);
+    ERP.rerender();
+  };
+  ERP.actions['jf-edit-line'] = function (el) {
+    var st = ERP.current === 'pip-reclass' ? S.pipReclassForm : S.jurnalForm;
+    var idx = parseInt(el.getAttribute('data-idx'), 10);
+    var l = st.lines[idx];
+    if (!l) return;
+    ERP.openModal('Edit Journal Line ' + (idx + 1),
+      '<div class="form-grid">' +
+      '<label>Account</label><input class="form-control" id="jfl-acc" value="' + esc(l.account || '') + '" placeholder="Kode | Nama akun">' +
+      '<label>Description</label><input class="form-control" id="jfl-desc" value="' + esc(l.desc || '') + '">' +
+      '<label>Reff Doc.#</label><input class="form-control" id="jfl-reff" value="' + esc(l.reff || '') + '">' +
+      '<label>Debit</label><input class="form-control" type="number" step="0.01" id="jfl-debit" value="' + (l.debit || '') + '">' +
+      '<label>Credit</label><input class="form-control" type="number" step="0.01" id="jfl-credit" value="' + (l.credit || '') + '">' +
+      '<label>Project</label><input class="form-control" id="jfl-proj" value="' + esc(l.proj || '') + '">' +
+      '<label>Budget Item</label><input class="form-control" id="jfl-budget" value="' + esc(l.budget || '') + '">' +
+      '<label>Departement</label><input class="form-control" id="jfl-dept" value="' + esc(l.dept || '') + '">' +
+      '</div>',
+      btn('btn-light', '', 'Cancel', 'modal-cancel') + btn('btn-primary', 'fa-save', 'Save', 'jf-edit-line-save', 'data-idx="' + idx + '"'));
+  };
+  ERP.actions['jf-edit-line-save'] = function (el) {
+    var st = ERP.current === 'pip-reclass' ? S.pipReclassForm : S.jurnalForm;
+    var l = st.lines[parseInt(el.getAttribute('data-idx'), 10)];
+    if (!l) { ERP.closeModal(); return; }
+    l.account = document.getElementById('jfl-acc').value;
+    l.desc = document.getElementById('jfl-desc').value;
+    l.reff = document.getElementById('jfl-reff').value;
+    l.debit = Number(document.getElementById('jfl-debit').value) || 0;
+    l.credit = Number(document.getElementById('jfl-credit').value) || 0;
+    l.proj = document.getElementById('jfl-proj').value;
+    l.budget = document.getElementById('jfl-budget').value;
+    l.dept = document.getElementById('jfl-dept').value;
+    ERP.closeModal();
     ERP.rerender();
   };
   ERP.actions['jf-pick-account'] = function (el) {

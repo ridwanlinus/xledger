@@ -893,7 +893,27 @@
     ERP.openModal('Preview as PDF', html,
       ERP.btn('btn-light', 'fa-print', 'Print / Save PDF', 'jv-preview-print') +
       ERP.btn('btn-primary', 'fa-pencil', 'Edit Journal', 'jv-preview-edit', 'data-jv="' + esc(jv) + '" data-date="' + esc(iso || '') + '"') +
+      ERP.btn('btn-light', 'fa-plus', 'Add Journal Lines', 'jv-preview-add', 'data-jv="' + esc(jv) + '" data-date="' + esc(iso || '') + '"') +
+      ERP.btn('btn-danger', 'fa-trash', 'Delete', 'jv-preview-delete', 'data-jv="' + esc(jv) + '" data-date="' + esc(iso || '') + '"') +
       ERP.btn('btn-light', 'fa-times', 'Close', 'modal-cancel'));
+  };
+  ERP.loadJvForm = function (jv, iso, addLine) {
+    var lines = ERP.jvLines(jv, iso);
+    if (!lines.length) { ERP.toast('Journal lines not found.', 'error'); return false; }
+    var d = iso || ERP.wibDate(lines[0].tanggal);
+    var form = {
+      no: jv, date: d, group: lines[0].kodejurnal || '', remain: false,
+      editOld: { nomor: jv, date: d },
+      lines: lines.map(function (r) {
+        return { account: r.kodeacc + ' | ' + r.namaacc, desc: r.uraian || '', reff: r.reff || '', debit: Number(r.debit) || 0, credit: Number(r.credit) || 0, proj: r.proj || '', budget: r.budget || '', dept: r.dept || '' };
+      })
+    };
+    if (addLine) form.lines.push({ account: '', desc: '', reff: '', debit: '', credit: '', proj: '', budget: '', dept: '' });
+    ERP.state.jurnalForm = form;
+    ERP.closeModal();
+    location.hash = '#/accounting/jurnal-form';
+    if (ERP.current === 'jurnal-form') ERP.rerender();
+    return true;
   };
   ERP.actions['jv-preview-print'] = function () {
     var pv = ERP._jvPreview;
@@ -915,19 +935,25 @@
     setTimeout(function () { try { w.focus(); w.print(); } catch (e) {} }, 350);
   };
   ERP.actions['jv-preview-edit'] = function (el) {
-    var jv = el.getAttribute('data-jv') || '';
-    var iso = el.getAttribute('data-date') || '';
-    var lines = ERP.jvLines(jv, iso);
-    if (!lines.length) { ERP.toast('Journal lines not found.', 'error'); return; }
-    ERP.state.jurnalForm = {
-      no: jv, date: iso || ERP.wibDate(lines[0].tanggal), group: lines[0].kodejurnal || '', remain: false,
-      editOld: { nomor: jv, date: iso || ERP.wibDate(lines[0].tanggal) },
-      lines: lines.map(function (r) {
-        return { account: r.kodeacc + ' | ' + r.namaacc, desc: r.uraian || '', reff: r.reff || '', debit: Number(r.debit) || 0, credit: Number(r.credit) || 0, proj: r.proj || '', budget: r.budget || '', dept: r.dept || '' };
-      })
-    };
+    ERP.loadJvForm(el.getAttribute('data-jv') || '', el.getAttribute('data-date') || '', false);
+  };
+  ERP.actions['jv-preview-add'] = function (el) {
+    ERP.loadJvForm(el.getAttribute('data-jv') || '', el.getAttribute('data-date') || '', true);
+  };
+  ERP.actions['jv-preview-delete'] = function (el) {
+    var jv = el.getAttribute('data-jv') || '', iso = el.getAttribute('data-date') || '';
+    ERP.openModal('Delete Journal',
+      '<p style="margin:0">Delete journal voucher <b>' + esc(jv) + '</b>' + (iso ? ' (' + esc(iso) + ')' : '') + '? Semua baris JV ini akan dihapus.</p>',
+      ERP.btn('btn-light', '', 'Cancel', 'modal-cancel') + ERP.btn('btn-danger', 'fa-trash', 'Delete', 'jv-preview-delete-do', 'data-jv="' + esc(jv) + '" data-date="' + esc(iso) + '"'));
+  };
+  ERP.actions['jv-preview-delete-do'] = function (el) {
+    var jv = el.getAttribute('data-jv') || '', iso = el.getAttribute('data-date') || '';
+    var before = ERP.state.buku.length;
+    ERP.state.buku = ERP.state.buku.filter(function (r) { return !(String(r.nomor) === jv && (!iso || ERP.wibDate(r.tanggal) === iso)); });
+    ERP.state.book.selected = null; ERP.state.book.expanded = null; ERP.state.book.rowMenu = null; ERP.state.book.focusIdx = null;
     ERP.closeModal();
-    location.hash = '#/accounting/jurnal-form';
+    ERP.toast((before - ERP.state.buku.length) + ' journal line(s) deleted.', 'success');
+    ERP.rerender();
   };
 
   // ---------------- router ----------------
