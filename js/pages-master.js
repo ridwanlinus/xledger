@@ -165,7 +165,7 @@
         '<label class="fld"><span class="lbl">Dimension<br>Value</span><input class="form-control" style="width:88px" id="dv-code" placeholder="code" value="' + esc(st.code) + '">' +
         '<input class="form-control" style="width:190px" id="dv-name" placeholder="name" value="' + esc(st.name) + '"></label>' +
         '<label class="fld"><span class="lbl">Dim. Value Active</span><select class="form-control green" style="width:185px" id="dv-active">' +
-        '<option value=""></option><option value="1"' + (st.active === '1' ? ' selected' : '') + '>Yes</option><option value="0"' + (st.active === '0' ? ' selected' : '') + '>No</option></select></label></div>';
+        '<option value="">All</option><option value="1"' + (st.active === '1' ? ' selected' : '') + '>Yes</option><option value="0"' + (st.active === '0' ? ' selected' : '') + '>No</option></select></label></div>';
       var head = '<tr>' + th('Dimension Code', false, false) + th('Dimension Name', false, 'fa-sort-asc') + th('Value Code', false, 'fa-sort-asc') +
         th('Value Name', false, 'fa-sort-asc') + th('Active?', false, false) + th('Action', false, false) + '</tr>';
       var bodyRows = '';
@@ -537,6 +537,42 @@
       '<div class="profile-row" style="grid-template-columns:150px 100px 40px;margin-top:4px"><label>Tarif PPN</label><input class="form-control green" id="cp-ppn' + suffix + '" value="' + (c.tarifppn || 11) + '"><span>%</span></div>';
   }
 
+  function accRowLookup(label, value, extra) {
+    return '<div class="profile-row" style="grid-template-columns:230px 1fr 34px">' +
+      '<label>' + label + '</label><input class="form-control" value="' + esc(value || '') + '">' +
+      '<button type="button" class="btn btn-secondary btn-sm" data-act="cp-lookup"><i class="fa fa-search"></i></button></div>' +
+      (extra || '');
+  }
+  function configPanel2() {
+    var c = D.company;
+    function acc(cd, nm) { return (cd || nm) ? ((cd || '') + ' | ' + (nm || '')) : ''; }
+    var bank1 = '<div class="profile-row" style="grid-template-columns:230px 1fr 34px 140px">' +
+      '<label>#1 Invoice payment Bank Account</label><input class="form-control" value="' + esc(acc(c.inv_bankkode, c.inv_bankName)) + '">' +
+      '<button type="button" class="btn btn-secondary btn-sm" data-act="cp-lookup"><i class="fa fa-search"></i></button>' +
+      '<span style="display:flex;align-items:center;gap:8px"><span style="font-size:12px">Acc.No.</span><input class="form-control" disabled value="' + esc(c.inv_bankAccNo || '') + '"></span></div>';
+    var bank2 = '<div class="profile-row" style="grid-template-columns:230px 1fr 34px 140px">' +
+      '<label>#2 Invoice payment Bank Account</label><button type="button" class="btn btn-danger btn-sm" data-act="cp-bank2-clear"><i class="fa fa-close"></i></button>' +
+      '<input class="form-control" value="' + esc(acc(c.inv_bankkode2, c.inv_bankName2)) + '">' +
+      '<span style="display:flex;align-items:center;gap:8px"><span style="font-size:12px">Acc.No.</span><input class="form-control" disabled value="' + esc(c.inv_bankAccNo2 || '') + '"></span></div>';
+    var pfRow = function (label, id, value) {
+      return '<div class="profile-row" style="grid-template-columns:150px 1fr"><label>' + label + '</label><input class="form-control" id="' + id + '" value="' + esc(value || '') + '"></div>';
+    };
+    return '<div class="profile-cols" style="margin-top:10px">' +
+      '<div>' +
+      accRowLookup('Cashflow IN FLOW Default', acc(c.cashinflowNo, c.cashinflowNm)) +
+      accRowLookup('Cashflow Revaluation Bank FCY', acc(c.cashflowRevalNo, c.cashflowRevalNm)) +
+      accRowLookup('Cashflow Bank Internal Transfer', acc(c.cashflowPinbukNo, c.cashflowPinbukNm)) +
+      bank1 + bank2 +
+      '</div>' +
+      '<div>' +
+      pfRow('Prefix AR Invoice', 'cp-prefix-arinv', c.prefix_arinv) +
+      pfRow('Prefix Cash Advance', 'cp-prefix-advan', c.prefix_advan) +
+      pfRow('Prefix Expense reimburs', 'cp-prefix-expen', c.prefix_expen) +
+      pfRow('Prefix Fixed Asset', 'cp-prefix-fa', c.prefix_fa) +
+      pfRow('Prefix Vendor', 'cp-prefix-vendor', c.prefix_vendor) +
+      '</div></div>';
+  }
+
   ERP.routes['company-profile'] = {
     render: function () {
       var c = D.company;
@@ -573,7 +609,7 @@
       var tabs = '<div class="tabs" style="margin-top:16px"><button type="button" class="tab-btn ' + (S.companyTab !== '2' ? 'active' : '') + '" data-act="cp-tab" data-tab="1">CONFIGURATION #1</button>' +
         '<button type="button" class="tab-btn ' + (S.companyTab === '2' ? 'active' : '') + '" data-act="cp-tab" data-tab="2">CONFIGURATION #2</button></div>' +
         '<div id="cp-config1" style="' + (S.companyTab === '2' ? 'display:none' : '') + '">' + configPanel('1') + '</div>' +
-        '<div id="cp-config2" style="' + (S.companyTab === '2' ? '' : 'display:none') + '">' + configPanel('2') + '</div>';
+        '<div id="cp-config2" style="' + (S.companyTab === '2' ? '' : 'display:none') + '">' + configPanel2() + '</div>';
 
       var bottom = '<div class="profile-cols" style="margin-top:14px">' +
         '<div>' +
@@ -593,7 +629,7 @@
         '</div></div>' +
         '<div style="text-align:center;margin-top:14px">' + btn('btn-primary', 'fa-save', 'Save', 'cp-save') + ' ' + btn('btn-danger', 'fa-times', 'Close', 'close') + '</div>';
 
-      var body = top + accounts + bottom;
+      var body = top + accounts + tabs + bottom;
       return card('COMPANY PROFILE', actions, body, { tight: true });
     }
   };
@@ -608,5 +644,7 @@
     if (c2) c2.style.display = S.companyTab === '2' ? '' : 'none';
   };
   ERP.actions['cp-upload'] = function () { ERP.toast('Upload logo is a demo in this clone.'); };
+  ERP.actions['cp-lookup'] = function () { ERP.toast('Account lookup is a demo in this clone.'); };
+  ERP.actions['cp-bank2-clear'] = function () { ERP.toast('Bank account #2 cleared.'); };
   ERP.actions['cp-save'] = function () { ERP.toast('Company profile saved.', 'success'); };
 })();

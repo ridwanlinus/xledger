@@ -91,7 +91,9 @@
       var st = S.inProblem;
       var actions = btn('btn-primary', 'fa-pencil', 'Edit', 'jurnal-noop') +
         btn('btn-primary', 'fa-trash', 'Delete', 'jurnal-noop') +
-        btn('btn-primary', 'fa-check', 'Posting', 'jurnal-noop') +
+        '<div class="import-wrap"><button type="button" class="btn btn-primary" data-act="jurnal-posting-toggle"><i class="fa fa-check"></i> Posting' +
+        (st.postingOpen ? ' <i class="fa fa-angle-up"></i>' : ' <i class="fa fa-angle-down"></i>') + '</button>' +
+        (st.postingOpen ? '<div class="import-menu"><button type="button" data-act="jurnal-posting-do">Posting 1 JV</button><button type="button" data-act="jurnal-posting-do">Posting Selected 0 JV</button><button type="button" data-act="jurnal-posting-do">Posting All JV</button></div>' : '') + '</div>' +
         btn('btn-primary', 'fa-print', 'Print JV', 'print') +
         btn('btn-primary', 'fa-file-excel-o', 'Export', 'jurnal-export') +
         btn('btn-primary', 'fa-filter', 'Filter', 'jurnal-toggle-filter') +
@@ -105,6 +107,8 @@
       return card('Journal Link from Submodul', actions, body, { tight: true });
     }
   };
+  ERP.actions['jurnal-posting-toggle'] = function () { S.inProblem.postingOpen = !S.inProblem.postingOpen; ERP.rerender(); };
+  ERP.actions['jurnal-posting-do'] = function () { S.inProblem.postingOpen = false; ERP.toast('There are no journal records to post.'); ERP.rerender(); };
   ERP.actions['jurnal-noop'] = function () { ERP.toast('There are no journal records to process.'); };
   ERP.actions['jurnal-export'] = function () { ERP.toast('No data to export.'); };
   ERP.actions['jurnal-toggle-filter'] = function () { ERP.toast('No filter available.'); };
@@ -576,6 +580,7 @@
         return '<option value="' + esc(a.kode) + '">' + esc(a.kode + ' | ' + a.nama) + '</option>';
       }).join('');
       var filters = '<div class="filter-row">' +
+        '<span class="lbl">Filter</span>' +
         '<label class="fld"><span class="lbl">PIP Code</span><input class="form-control sm" style="width:170px" placeholder="PIP Code" id="pip-code"></label>' +
         '<label class="fld"><span class="lbl">PIP Name</span><input class="form-control sm" style="width:190px" placeholder="PIP Name" id="pip-name"></label>' +
         '<label class="fld"><span class="lbl">Account</span><select class="form-control sm" style="width:260px" id="pip-acc">' + accOpts + '</select></label>' +
@@ -684,7 +689,7 @@
       var nextMonth = (p.numbln % 12);
       var nextYear = p.numbln === 12 ? p.numthn + 1 : p.numthn;
       var body = '<div class="period-grid">' +
-        '<div>Current<br>Periode</div><input class="form-control grow" disabled value="' + esc(p.charbln + ' ' + p.charthn) + '">' +
+        '<div>Current Periode</div><input class="form-control grow" disabled value="' + esc(p.charbln + ' ' + p.charthn) + '">' +
         '<div>Current Periode No</div><input class="form-control" style="width:60px;text-align:center" disabled value="' + p.numbln + '">' +
         '<div>Next Periode Name</div><input class="form-control grow" disabled value="' + esc(monthName(nextMonth) + ' ' + nextYear) + '">' +
         '<div>Next Periode No.</div><input class="form-control" style="width:60px;text-align:center" disabled value="' + (p.numbln + 1) + '">' +

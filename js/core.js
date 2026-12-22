@@ -219,10 +219,10 @@
   ERP.state = {
     loggedIn: sessionStorage.getItem('ekos.auth') === '1',
     coa: { year: 2026, code: '', name: '', page: 1, limit: 15 },
-    book: { page: 1, limit: 20, filterOpen: false, from: '2026-01-01', to: '2026-01-31', desc: '', nomor: '', group: '-- All Source -', dim: 'Departement', dimval: '', accFrom: '', accTo: '', reff: '', sort: null, sortDir: 'asc', importOpen: false, expanded: null, selected: null },
+    book: { page: 1, limit: 20, filterOpen: false, from: '2026-01-01', to: '2026-01-31', desc: '', nomor: '', group: '-- All Source -', dim: 'Departement', dimval: '', accFrom: '', accTo: '', reff: '', sort: 'nomor', sortDir: 'asc', importOpen: false, expanded: null, selected: null },
     jurnalForm: { no: '', date: '2026-01-31', group: '', lines: [], remain: false, editIndex: null },
     pip: { page: 1, limit: 10, rows: [] },
-    inProblem: { page: 1, limit: 10, from: '', to: '' },
+    inProblem: { page: 1, limit: 10, from: '', to: '', filterOpen: true, postingOpen: false },
     tb: { page: 1, limit: 15, processed: false, from: '01/01/2026', to: '01/31/2026', accFrom: '', accTo: '', headerAccount: true, noZero: false },
     gl: { page: 1, limit: 15, processed: false, from: '01/01/2026', to: '01/31/2026', account: '', accTo: '', withDim: true, excludeAcc: false, noZero: false, showFilter: false },
     bs: { processed: false, layout: 'BS', from: '01/01/2026', to: '01/31/2026' },
@@ -311,6 +311,10 @@
       '<span class="avatar"><i class="fa fa-user"></i></span><span>' + esc(D.user.username) + '</span>' +
       '<div class="user-menu-list" id="user-menu-list">' +
       '<button type="button" data-act="go-modules">List ERP Modules</button>' +
+      '<button type="button" data-act="outside-scope" data-name="Pending Approval/Task">Pending Approval/Task</button>' +
+      '<button type="button" data-act="outside-scope" data-name="Material Requisition">Material Requisition</button>' +
+      '<button type="button" data-act="outside-scope" data-name="Serah Terima Dokumen">Serah Terima Dokumen</button>' +
+      '<button type="button" data-act="outside-scope" data-name="Catatan Pemakaian Dana">Catatan Pemakaian Dana</button>' +
       '<button type="button" data-act="user-profile">User Profile</button>' +
       '<button type="button" data-act="sign-out">Sign Out</button>' +
       '</div></div></div>' +
@@ -416,6 +420,9 @@
   // ---------------- global actions ----------------
   ERP.actions['close'] = function () { location.hash = '#/accounting/home'; };
   ERP.actions['go-modules'] = function () { location.hash = '#/modules'; };
+  ERP.actions['outside-scope'] = function (el) {
+    ERP.toast((el.getAttribute('data-name') || 'This menu') + ' is outside the Accounting module.', 'error');
+  };
   ERP.actions['sign-out'] = function () {
     sessionStorage.removeItem('ekos.auth');
     location.hash = '#/page/login';

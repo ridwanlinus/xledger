@@ -117,7 +117,7 @@
     render: function () {
       var p = D.periode;
       var body = '<div class="period-grid">' +
-        '<div>Current<br>Periode</div><input class="form-control grow" disabled value="' + esc(p.charbln + ' ' + p.charthn) + '">' +
+        '<div>Current Periode</div><input class="form-control grow" disabled value="' + esc(p.charbln + ' ' + p.charthn) + '">' +
         '<div>Current Periode No</div><input class="form-control" style="width:60px;text-align:center" disabled value="' + p.numbln + '">' +
         '<div>Set Periode To</div><input class="form-control green grow" id="sp-to" value="' + esc(S.setPeriodeTarget || '') + '">' +
         '<div>Next Periode No.</div><input class="form-control" style="width:60px;text-align:center" disabled value="-">' +

@@ -268,8 +268,8 @@
         btn('btn-primary', 'fa-file-excel-o', 'Export', 'bs-export') + btn('btn-danger', 'fa-times', 'Close', 'close');
       var filters = '<div class="filter-row" style="margin-bottom:8px">' +
         '<label class="fld"><span class="lbl">Line Layout</span>' + layoutSelect('bs-layout', ['BS'], st.layout) + '</label>' + periodInputs('bs', st) + '</div>';
-      var head = '<tr>' + th('AKTIVA', false, false) + th('Jan 2026', true, false) + th('Dec 2025', true, false) +
-        th('PASIVA', false, false).replace('<th', '<th style="padding-left:26px"') + th('Jan 2026', true, false) + th('Dec 2025', true, false) + '</tr>';
+      var head = '<tr>' + th('AKTIVA', false, false) + th('Jan2026', true, false) + th('Dec 2025', true, false) +
+        th('PASIVA', false, false).replace('<th', '<th style="padding-left:26px"') + th('Jan2026', true, false) + th('Dec 2025', true, false) + '</tr>';
       var rows = '';
       if (st.processed) {
         D.bs.rows.forEach(function (r) {
