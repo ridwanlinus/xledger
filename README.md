@@ -25,7 +25,15 @@ Login: username `pandji`, password `123456`.
   General Ledger, Balance Sheet, Financial Position, Financial Position 12 Months,
   Income Statement.
 - Tombol Process, Filter, Export, Print, tambah/edit/hapus lokal, dan simpan jurnal
-  berfungsi di memori browser. Perubahan tidak disimpan permanen setelah halaman dimuat ulang.
+  berfungsi di browser. Perubahan data (COA, jurnal, master, layout, periode) disimpan di
+  `localStorage` sehingga tetap ada setelah halaman dimuat ulang.
+- Jurnal Efective: filter lengkap (Description, Journal Number dengan `%`, Group,
+  Dimension Name + value, GL Account from/until, Trx. Date, Reference dengan `%`),
+  sorting kolom dengan klik header, serta menu Import Excel (Download Template dan Upload Excel).
+- General Ledger: klik baris membuka detail transaksi dan tombol ke Jurnal Efective.
+- Trial Balance: klik baris akun membuka General Ledger untuk akun tersebut.
+- Income Statement default tab Summary 12 Months; Financial Position 12 Months
+  memakai header Description tanpa kolom Total (sesuai web asli).
 - Tombol Export di COA, Jurnal Efective, General Ledger, Trial Balance, Balance Sheet,
   Financial Position, Financial Position 12 Months (All Account/NPTAW), dan Income Statement
   mengunduh file `.xlsx` yang sama persis dengan file ekspor asli di folder induk
