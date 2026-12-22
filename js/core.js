@@ -300,7 +300,7 @@
   // ---------------- shell ----------------
   ERP.navbar = function (withAccounting) {
     return '<header class="app-header"><nav class="navbar">' +
-      '<a href="#/modules" class="navbar-brand"><img src="assets/logo_erp.svg" height="46" alt="ERP ekossystem"></a>' +
+      '<a href="#/modules" class="navbar-brand"><img src="assets/finara_horizontal.jpg" height="42" alt="Finara ERP"></a>' +
       '<ul class="navbar-nav">' +
       '<li><a href="#/modules" class="nav-link"><i class="fa fa-th-large"></i> Modules</a></li>' +
       (withAccounting ? '<li><button type="button" class="nav-link" data-act="toggle-acct-menu">Accounting <i class="fa fa-angle-down" style="margin-left:2px"></i></button></li>' : '') +
@@ -320,7 +320,7 @@
   // ---------------- pages: login, modules, home ----------------
   function loginPage() {
     return '<div class="login-wrap"><div class="login-group">' +
-      '<div class="login-card"><div class="login-logo"><img src="assets/logo_erp.svg" height="60" alt="EkosSystem Logo"></div>' +
+      '<div class="login-card"><div class="login-logo"><img src="assets/finara_stacked.jpg" height="110" alt="Finara Logo"></div>' +
       '<p class="subtitle">Sign In to your account</p>' +
       '<form id="login-form" autocomplete="off">' +
       '<div class="input-group" style="margin-bottom:14px"><span class="addon"><i class="fa fa-user"></i></span><input id="login-user" type="text" class="form-control" placeholder="Username" autocomplete="username"></div>' +
@@ -328,7 +328,7 @@
       '<div class="login-err" id="login-err"></div>' +
       '<button type="submit" class="btn btn-primary" id="login-btn" style="padding:7px 26px">Login</button>' +
       '</form></div>' +
-      '<div class="login-side"><img src="assets/logo_esa.png" height="80" alt="Company Logo"></div>' +
+      '<div class="login-side"><img src="assets/finara_banner.jpg" alt="Finara Banner"></div>' +
       '</div></div>';
   }
 

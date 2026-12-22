@@ -1,4 +1,4 @@
-# ERP Accounting (klon modul Accounting EkosSystem)
+# Finara ERP - Accounting
 
 Aplikasi web statis tanpa build step. Semua data Accounting sudah dibundel di
 `js/data.js` dan aplikasi berjalan penuh di browser.
@@ -41,6 +41,5 @@ Login: username `pandji`, password `123456`.
 
 ## Catatan
 
-Ini hasil tiruan untuk kebutuhan internal. Data dan logo berasal dari target yang diberikan
-pengguna. Beberapa halaman non-inti (misalnya template, layout, P&L per dimensi) memakai
-data contoh/dimensions yang tersedia.
+Aplikasi ini memakai nama dan logo Finara (`assets/finara_*.jpg`). Beberapa halaman non-inti
+(misalnya template, layout, P&L per dimensi) memakai data contoh/dimensions yang tersedia.

@@ -541,7 +541,7 @@
     render: function () {
       var c = D.company;
       var actions = btn('btn-primary', 'fa-save', 'Save', 'cp-save') + btn('btn-danger', 'fa-times', 'Close', 'close');
-      var logoSrc = c.logo ? c.logo : 'assets/logo_erp.svg';
+      var logoSrc = c.logo ? c.logo : 'assets/finara_icon.jpg';
       var top = '<div class="profile-cols">' +
         '<div>' +
         pf('Company Name', 'cp-company', c.company) +
