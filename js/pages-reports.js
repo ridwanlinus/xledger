@@ -132,6 +132,16 @@
     st.processed = true; st.page = 1; ERP.rerender();
   };
   ERP.actions['gl-toggle-filter'] = function () { S.gl.showFilter = !S.gl.showFilter; ERP.rerender(); };
+  function findBookRow(row) {
+    if (!row || !row.jv) return null;
+    for (var i = 0; i < S.buku.length; i++) {
+      var r = S.buku[i];
+      if (r.nomor === row.jv && r.kodeacc === row.kode &&
+        Math.abs((Number(r.debit) || 0) - (Number(row.debit) || 0)) < 0.005 &&
+        Math.abs((Number(r.credit) || 0) - (Number(row.credit) || 0)) < 0.005) return r;
+    }
+    return null;
+  }
   ERP.actions['gl-row'] = function (el) {
     var glIdx = parseInt(el.getAttribute('data-key'), 10);
     var row = D.gl[glIdx];
@@ -150,27 +160,29 @@
       '<label>Budget Item</label><div>' + esc(row.budget) + (row.budgetname ? ' - ' + esc(row.budgetname) : '') + '</div>' +
       '<label>Departement</label><div>' + esc(row.dept) + (row.deptname ? ' - ' + esc(row.deptname) : '') + '</div>' +
       '</div>';
+    var hasBook = !!findBookRow(row);
     ERP.openModal('General Ledger Detail - ' + esc(row.jv), html,
       btn('btn-light', 'fa-times', 'Close', 'modal-cancel') +
-      (row.jv ? btn('btn-primary', 'fa-book', 'Open in Jurnal Efective', 'gl-open-journal', 'data-jv="' + esc(row.jv) + '" data-gl="' + glIdx + '"') : ''));
+      (hasBook ? btn('btn-primary', 'fa-book', 'Open in Jurnal Efective', 'gl-open-journal', 'data-jv="' + esc(row.jv) + '" data-gl="' + glIdx + '"') : ''));
   };
   ERP.actions['gl-open-journal'] = function (el) {
     var jv = el.getAttribute('data-jv') || '';
     var row = D.gl[parseInt(el.getAttribute('data-gl'), 10)] || {};
     ERP.closeModal();
     var st = S.book;
-    st.desc = ''; st.nomor = jv; st.group = '-- All Source -'; st.dim = 'Departement'; st.dimval = '';
-    st.from = ''; st.to = ''; st.reff = '';
-    st.accFrom = row.kode || ''; st.accTo = row.kode || '';
+    // Tampilkan semua transaksi journal (filter default), lalu arahkan ke baris target.
+    st.desc = ''; st.nomor = ''; st.group = '-- All Source -'; st.dim = 'Departement'; st.dimval = '';
+    st.from = '2026-01-01'; st.to = '2026-01-31'; st.reff = '';
+    st.accFrom = ''; st.accTo = '';
     st.sort = null; st.sortDir = 'asc'; st.expanded = null; st.selected = null; st.focusIdx = null;
-    st.filterOpen = true; st.page = 1;
+    st.filterOpen = false; st.page = 1;
     var rows = ERP.bookRows ? ERP.bookRows() : [];
     var hit = null;
     for (var i = 0; i < rows.length; i++) {
       var r = rows[i];
       if (r.nomor === jv && r.kodeacc === row.kode &&
         Math.abs((Number(r.debit) || 0) - (Number(row.debit) || 0)) < 0.005 &&
-        Math.abs((Number(r.credit) || 0) - (Number(row.credit) || 0)) < 0.005) { hit = r; break; }
+        Math.abs((Number(r.credit) || 0) - (Number(row.credit) || 0)) < 0.005) { hit = rows[i]; break; }
     }
     if (hit) {
       st.selected = hit._idx;
