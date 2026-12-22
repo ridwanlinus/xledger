@@ -499,7 +499,6 @@
       '<a href="#/accounting/home" class="sidebar-brand"><img src="assets/finara-horizontal.svg" height="34" alt="Finara"></a>' +
       '<nav class="sidebar-nav">' +
       '<a class="sb-link' + (cur === 'home' ? ' active' : '') + '" href="#/accounting/home"><i class="fa fa-home"></i> Accounting Home</a>' +
-      '<a class="sb-link' + (cur === 'settings-home' ? ' active' : '') + '" href="#/accounting/settings-home"><i class="fa fa-cogs"></i> Settings</a>' +
       GROUPS.map(function (g) {
         var hasActive = g.items.some(function (it) { return it[0] === cur; });
         return '<details class="sb-group"' + (hasActive ? ' open' : '') + '>' +
@@ -508,6 +507,7 @@
             return '<li><a class="sb-item' + (it[0] === cur ? ' active' : '') + '" href="#/accounting/' + it[0] + '">' + esc(it[1]) + '</a></li>';
           }).join('') + '</ul></details>';
       }).join('') +
+      '<a class="sb-link' + (cur === 'settings-home' ? ' active' : '') + '" href="#/accounting/settings-home"><i class="fa fa-cogs"></i> Settings</a>' +
       '</nav>' +
       '<div class="sidebar-foot">' +
       '<div class="sb-user"><span class="avatar"><i class="fa fa-user"></i></span><span><strong>' + esc(D.user.full_name || D.user.username) + '</strong><small>' + esc(D.user.jabatan || D.user.role || '') + '</small></span></div>' +
