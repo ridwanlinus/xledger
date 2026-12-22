@@ -43,12 +43,26 @@
     return p[1] + '/' + p[2] + '/' + p[0];
   };
 
+  // Tanggal dari server disimpan sebagai UTC (17:00Z = 00:00 WIB hari berikutnya).
+  // Tampilkan tanggal lokal WIB (UTC+7) agar tidak bergeser satu hari.
+  ERP.wibDate = function (iso) {
+    var s = String(iso == null ? '' : iso);
+    if (!s) return '';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    var t = Date.parse(s);
+    if (isNaN(t)) return s.slice(0, 10);
+    var d = new Date(t + 7 * 3600 * 1000);
+    return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0');
+  };
+
   ERP.fmtDateLong = function (iso) {
-    var s = String(iso || '').slice(0, 10);
-    var d = new Date(s + 'T00:00:00');
-    if (isNaN(d.getTime())) return s;
+    var s = ERP.wibDate(iso);
+    var p = s.split('-');
+    if (p.length !== 3) return s;
     var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    return String(d.getDate()).padStart(2, '0') + ' ' + months[d.getMonth()] + ' ' + d.getFullYear();
+    var m = parseInt(p[1], 10);
+    if (!m || m < 1 || m > 12) return s;
+    return p[2] + ' ' + months[m - 1] + ' ' + p[0];
   };
 
   ERP.btn = function (cls, icon, label, act, attrs) {
@@ -356,7 +370,7 @@
     jurnalForm: { no: '', date: '2026-01-31', group: '', lines: [], remain: false, editIndex: null },
     pip: { page: 1, limit: 10, rows: [], qCode: '', qName: '', qAcc: '', qStatus: '-- ALL --' },
     inProblem: { page: 1, limit: 10, from: '', to: '', filterOpen: true, postingOpen: false, jlFilterOpen: false, jlFrom: '', jlTo: '', bipFrom: '', bipTo: '' },
-    tb: { page: 1, limit: 15, processed: false, from: '01/01/2026', to: '01/31/2026', accFrom: '', accTo: '', headerAccount: true, noZero: false },
+    tb: { page: 1, limit: 15, processed: false, from: '01/01/2026', to: '01/31/2026', accFrom: '', accTo: '', excludeAcc: false, headerAccount: false, noZero: false },
     gl: { page: 1, limit: 15, processed: false, from: '01/01/2026', to: '01/31/2026', account: '', accTo: '', withDim: true, excludeAcc: false, noZero: false, showFilter: false },
     bs: { processed: false, layout: 'BS', from: '01/01/2026', to: '01/31/2026' },
     fp: { processed: false, layout: 'NPTAW', from: '01/01/2026', to: '01/31/2026' },

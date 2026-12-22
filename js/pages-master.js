@@ -636,23 +636,32 @@
   function pf(label, id, value, extra) {
     return '<div class="profile-row"><label>' + label + '</label><input class="form-control green" id="' + id + '" value="' + esc(value == null ? '' : value) + '" ' + (extra || '') + '></div>';
   }
+  function accStr(code, name) {
+    if (!code && !name) return '';
+    return (code || '') + ' | ' + (name == null ? '' : name);
+  }
   function accRow(label, id, code, name) {
-    return '<div class="profile-row" style="grid-template-columns:150px 1fr"><label>' + label + '</label>' +
-      '<input class="form-control" id="' + id + '" value="' + esc((code || '') + ' | ' + (name || '')) + '" style="background:#e9ecef"></div>';
+    return '<div class="profile-row pf-acc-row"><label title="' + esc(label) + '">' + esc(label) + '</label>' +
+      '<div class="input-group"><input class="form-control" id="' + id + '" value="' + esc(accStr(code, name)) + '">' +
+      '<button type="button" class="btn cp-lookup-btn" data-act="cp-lookup"><i class="fa fa-search"></i></button></div></div>';
   }
   function configPanel(suffix) {
     var c = D.company;
-    return '<div class="profile-cols" style="margin-top:10px">' +
-      '<div>' + accRow('VAT IN Account', 'cp-vatin' + suffix, c.vatInAccNo, c.vatInAccNm) +
+    return '<div class="pf-accounts">' +
+      '<div>' +
+      accRow('VAT IN Account', 'cp-vatin' + suffix, c.vatInAccNo, c.vatInAccNm) +
       accRow('VAT OUT Account', 'cp-vatout' + suffix, c.vatOutAccNo, c.vatOutAccNm) +
       accRow('Bank Charges Account', 'cp-bank' + suffix, c.bankChgAccNo, c.bankChgAccNm) +
-      accRow('Unearned Bank Recei', 'cp-sun' + suffix, c.sunPaymAccNo, c.sunPaymAccNm) + '</div>' +
-      '<div>' + accRow('Advance Return Account', 'cp-advr' + suffix, c.advReturnAccNo, c.advReturnAccNm) +
+      accRow('Unearned Bank Recei', 'cp-sun' + suffix, c.sunPaymAccNo, c.sunPaymAccNm) +
+      '</div>' +
+      '<div class="pf-accounts-mid"><label>Tarif PPN</label>' +
+      '<div class="pf-ppn-row"><input class="form-control green" id="cp-ppn' + suffix + '" value="' + esc(c.tarifppn || 11) + '"><span>%</span></div></div>' +
+      '<div>' +
+      accRow('Advance Return Account', 'cp-advr' + suffix, c.advReturnAccNo, c.advReturnAccNm) +
       accRow('Advance Additional Account', 'cp-adva' + suffix, c.advAddionAccNo, c.advAddionAccNm) +
       accRow('Gain/(Lose) Forex Account', 'cp-forex' + suffix, c.forexAccNo, c.forexAccNm) +
-      accRow('Rounded Account', 'cp-round' + suffix, c.roundAccNo, c.roundAccNm) + '</div>' +
-      '</div>' +
-      '<div class="profile-row" style="grid-template-columns:150px 100px 40px;margin-top:4px"><label>Tarif PPN</label><input class="form-control green" id="cp-ppn' + suffix + '" value="' + (c.tarifppn || 11) + '"><span>%</span></div>';
+      accRow('Rounded Account', 'cp-round' + suffix, c.roundAccNo, c.roundAccNm) +
+      '</div></div>';
   }
 
   function accRowLookup(label, value, extra) {

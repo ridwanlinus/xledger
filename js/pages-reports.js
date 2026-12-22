@@ -212,13 +212,17 @@
         });
       }
       var pg = ERP.paginate(rows, st);
-      var filters = '<div class="filter-row" style="margin-bottom:8px">' + periodInputs('tb', st) +
-        '<label class="fld"><span class="lbl">Account</span><input class="form-control" style="width:150px" id="tb-acc-from" value="' + esc(st.accFrom) + '" placeholder="Account Code">' +
-        '<button type="button" class="btn btn-primary" data-act="tb-pick-acc" style="padding:5px 9px"><i class="fa fa-search"></i></button></label>' +
-        '<span class="lbl">until</span><input class="form-control" style="width:150px" id="tb-acc-to" value="' + esc(st.accTo) + '">' +
-        '<button type="button" class="btn btn-primary" data-act="tb-pick-acc-to" style="padding:5px 9px"><i class="fa fa-search"></i></button>' +
-        '<label class="fld"><input type="checkbox" id="tb-header"' + (st.headerAccount ? ' checked' : '') + '> Header Account</label>' +
-        '<label class="fld"><input type="checkbox" id="tb-nozero"' + (st.noZero ? ' checked' : '') + '> No Balance &amp; No Transaction</label></div>';
+      var filters = '<div class="filter-row" style="margin-bottom:8px">' +
+        '<label class="fld"><span class="lbl">Periode Date</span><input class="form-control green" style="width:190px" id="tb-from" value="' + esc(st.from) + '"></label>' +
+        '<span class="lbl">until</span><input class="form-control green" style="width:190px" id="tb-to" value="' + esc(st.to) + '">' +
+        '<label class="fld" style="margin-left:26px"><span class="lbl">Account</span><input class="form-control" style="width:285px;background:#e9ecef;border-radius:3px 0 0 3px" id="tb-acc-from" value="' + esc(st.accFrom) + '">' +
+        '<button type="button" class="btn btn-secondary" data-act="tb-pick-acc" style="padding:5px 10px;border-radius:0 3px 3px 0;margin-left:-1px"><i class="fa fa-search"></i></button></label>' +
+        '<span class="lbl">until</span><input class="form-control" style="width:285px;background:#e9ecef;border-radius:3px 0 0 3px" id="tb-acc-to" value="' + esc(st.accTo) + '">' +
+        '<button type="button" class="btn btn-secondary" data-act="tb-pick-acc-to" style="padding:5px 10px;border-radius:0 3px 3px 0;margin-left:-1px"><i class="fa fa-search"></i></button></div>' +
+        '<div class="filter-row" style="margin-bottom:8px">' +
+        '<label class="fld"><span class="lbl">Exclude Account</span><input type="checkbox" id="tb-exclude" style="margin-left:8px"' + (st.excludeAcc ? ' checked' : '') + '></label>' +
+        '<label class="fld"><span class="lbl">Header Account</span><input type="checkbox" id="tb-header" style="margin-left:8px"' + (st.headerAccount ? ' checked' : '') + '></label>' +
+        '<label class="fld"><span class="lbl">No Balance &amp; No Transaction</span><input type="checkbox" id="tb-nozero" style="margin-left:8px"' + (st.noZero ? ' checked' : '') + '></label></div>';
       var head = '<tr>' + th('Account Code', false) + th('Account Name', false, false) + th('Begining Bal.', false) +
         th('Debit', false) + th('Credit', false) + th('Ending Balance', false) + '</tr>';
       var bodyRows = '';
@@ -231,10 +235,12 @@
       });
       if (pg.total) {
         bodyRows += '<tr class="total-row"><td colspan="2" class="right">TOTAL</td><td class="right">' + fmt(tAwal) + '</td><td class="right">' + fmt(tDeb) + '</td><td class="right">' + fmt(tKre) + '</td><td class="right">' + fmt(tAkhir) + '</td></tr>';
+      } else {
+        bodyRows = '<tr><td colspan="6" style="height:38px">&nbsp;</td></tr>';
       }
-      var body = filters + '<div class="table-wrap"><table class="grid"><thead>' + head + '</thead><tbody>' + bodyRows + '</tbody></table></div>' +
-        '<div class="table-footer"><span>Showing ' + (pg.total ? pg.start + 1 : 0) + ' to ' + (pg.total ? pg.start + pg.rows.length : 0) + ' of ' + pg.total +
-        ' , limit per page : ' + st.limit + '</span>' + ERP.pager('tb', pg.page, pg.pages) + '</div>';
+      var footer = pg.total ? '<div class="table-footer"><span>Showing ' + (pg.start + 1) + ' to ' + (pg.start + pg.rows.length) + ' of ' + pg.total +
+        ' , limit per page : ' + st.limit + '</span>' + ERP.pager('tb', pg.page, pg.pages) + '</div>' : '';
+      var body = filters + '<div class="table-wrap"><table class="grid"><thead>' + head + '</thead><tbody>' + bodyRows + '</tbody></table></div>' + footer;
       return card('Report Trial Balance', actions, body, { tight: true });
     }
   };
@@ -243,7 +249,7 @@
     st.from = val('tb-from', st.from); st.to = val('tb-to', st.to);
     st.accFrom = (val('tb-acc-from', '').split('|')[0] || '').trim();
     st.accTo = (val('tb-acc-to', '').split('|')[0] || '').trim();
-    st.headerAccount = checked('tb-header', true); st.noZero = checked('tb-nozero', false);
+    st.excludeAcc = checked('tb-exclude', false); st.headerAccount = checked('tb-header', false); st.noZero = checked('tb-nozero', false);
     st.processed = true; st.page = 1; ERP.rerender();
   };
   ERP.actions['tb-row'] = function (el) {

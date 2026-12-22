@@ -37,6 +37,27 @@
     if (dim === 'Departement') (S.dimvalRows || []).forEach(function (r) { if (r.DimColDesc === 'Departement' && r.kode) map[r.kode] = r.nama || r.kode; });
     return map;
   }
+  function dimCodeFor(dim, val) {
+    val = String(val == null ? '' : val).trim();
+    if (!val) return '';
+    var map = dimCodeNameMap(dim);
+    if (map[val]) return val;
+    var low = val.toLowerCase(), found = '';
+    Object.keys(map).forEach(function (code) {
+      if (!found && String(map[code] || '').toLowerCase() === low) found = code;
+    });
+    return found;
+  }
+  function dimLabel(dim, val) {
+    val = String(val == null ? '' : val).trim();
+    if (!val) return '';
+    var code = dimCodeFor(dim, val);
+    if (!code) return val;
+    var map = dimCodeNameMap(dim);
+    var name = (String(map[code] || '') === code) ? '' : String(map[code] || '');
+    if (!name) return code + ' | ' + val;
+    return code + ' | ' + (val.toLowerCase() === name.toLowerCase() ? name : val);
+  }
   function bookDimMatch(row, dim, val) {
     var q = String(val || '').trim().toLowerCase();
     if (!q) return true;
@@ -56,7 +77,7 @@
   function bookRows() {
     var st = S.book;
     var rows = S.buku.map(function (r, i) { return Object.assign({}, r, { _idx: i }); }).filter(function (r) {
-      var d = String(r.tanggal || '').slice(0, 10);
+      var d = ERP.wibDate(r.tanggal);
       if (st.from && d < st.from) return false;
       if (st.to && d > st.to) return false;
       if (!likeMatch(st.desc, r.uraian)) return false;
@@ -200,7 +221,7 @@
             '<td>' + esc(r.kodeacc) + ' | ' + esc(r.namaacc) + '</td>' +
             '<td>' + esc(r.uraian) + '</td><td>' + esc(r.reff) + '</td>' +
             '<td class="right">' + fmt(r.debit) + '</td><td class="right">' + fmt(r.credit) + '</td>' +
-            '<td>' + esc(r.proj) + '</td><td>' + esc(r.budget) + '</td><td>' + esc(r.dept) + '</td></tr>';
+            '<td>' + esc(dimLabel('Project', r.proj)) + '</td><td>' + esc(r.budget ? dimLabel('Budget Item', r.budget) : '') + '</td><td>' + esc(dimLabel('Departement', r.dept)) + '</td></tr>';
           if (expanded) {
             bodyRows += '<tr><td></td><td colspan="10" style="background:#f0f7fc;font-size:12px">' +
               '<b>Group Jurnal:</b> ' + esc(r.kodejurnal) + ' &nbsp; | &nbsp; <b>Created By:</b> ' + esc(r.createby) +
@@ -366,7 +387,7 @@
     ERP.openModal('Edit Journal - ' + esc(r.nomor),
       '<div class="form-grid">' +
       '<label>JV Number</label><input class="form-control" id="be-nomor" value="' + esc(r.nomor) + '">' +
-      '<label>JV Date</label><input class="form-control green" type="date" id="be-date" value="' + esc(String(r.tanggal).slice(0, 10)) + '">' +
+      '<label>JV Date</label><input class="form-control green" type="date" id="be-date" value="' + esc(ERP.wibDate(r.tanggal)) + '">' +
       '<label>Account</label><input class="form-control" id="be-acc" value="' + esc(r.kodeacc + ' | ' + r.namaacc) + '">' +
       '<label>Description</label><input class="form-control" id="be-desc" value="' + esc(r.uraian) + '">' +
       '<label>Reference</label><input class="form-control" id="be-ref" value="' + esc(r.reff) + '">' +

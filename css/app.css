@@ -541,6 +541,16 @@ table.grid td.tebal { font-weight: 700; }
 .profile-box { border: 1px solid #cfd3d8; border-radius: 4px; padding: 14px 16px; }
 .profile-row { display: grid; grid-template-columns: 150px 1fr; gap: 8px 10px; align-items: center; margin-bottom: 8px; font-size: 13px; }
 .profile-row label { margin: 0; }
+.pf-accounts { display: grid; grid-template-columns: 1fr 160px 1.06fr; gap: 0 22px; margin-top: 10px; align-items: start; }
+.pf-accounts .profile-row.pf-acc-row { grid-template-columns: 150px 1fr; gap: 0 4px; margin-bottom: 6px; }
+.pf-acc-row label { white-space: nowrap; overflow: hidden; }
+.pf-acc-row .input-group .form-control { background: #e9ecef; border-radius: 3px 0 0 3px; }
+.pf-acc-row .cp-lookup-btn { border-radius: 0 3px 3px 0; margin-left: -1px; padding: 5px 9px; background: #b9c0c7; border-color: #b9c0c7; color: #2b3137; }
+.pf-acc-row .cp-lookup-btn:hover { background: #a8b0b8; border-color: #a8b0b8; }
+.pf-accounts-mid { font-size: 13px; }
+.pf-accounts-mid > label { font-weight: 400; margin: 0 0 8px 2px; }
+.pf-ppn-row { display: flex; align-items: center; gap: 10px; }
+.pf-ppn-row .form-control { width: 96px; }
 .aging-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 10px; }
 .aging-box { border: 1px solid #cfd3d8; border-radius: 3px; padding: 10px 12px; }
 .aging-box h6 { margin: 0 0 8px; font-size: 12.5px; font-weight: 700; }
